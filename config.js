@@ -4,6 +4,6 @@
  * Fail ini tidak mengandungi rahsia; URL Web App memang bersifat awam.
  */
 window.SRIAS_CONFIG = {
-  API_URL: 'TAMPAL_URL_WEB_APP_ANDA_DI_SINI',   // contoh: https://script.google.com/macros/s/AKfycb.../exec
+  API_URL: 'https://script.google.com/macros/s/AKfycbyPaN-fiMX3z-L1hwZmqgyBC4ERkdgwYtbWhXA_FxYTj1pMIAffYMP_zFHPJizeff4/exec',   // contoh: https://script.google.com/macros/s/AKfycb.../exec
   IDLE_LOGOUT_MINIT: 20
 };
