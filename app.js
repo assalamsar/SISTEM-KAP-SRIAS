@@ -277,7 +277,7 @@
     else if (!/^[A-Z0-9][A-Z0-9._-]{3,19}$/.test(d.Nama_Pengguna)) ralat = 'ID Pengguna mestilah 4 hingga 20 aksara: huruf, nombor, titik, garis bawah atau sengkang.';
     else if (d.No_Telefon.length < 9) ralat = 'No. telefon tidak sah.';
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.Emel)) ralat = 'Format alamat emel tidak sah.';
-    else if (peranan === 'IbuBapa' && d.Nama_Pelajar.length < 3) ralat = 'Sila masukkan nama pelajar di bawah jagaan anda.';
+    else if (peranan === 'IbuBapa' && d.Nama_Pelajar.length < 3) { ralat = 'Sila masukkan nama pelajar di bawah jagaan anda.'; selarasBorangDaftar(); }
     else if (!sahKL(d.Kata_Laluan)) ralat = 'Kata laluan mestilah sekurang-kurangnya 8 aksara dengan huruf besar, huruf kecil dan nombor.';
     else if (d.Kata_Laluan !== d.Sahkan_Kata_Laluan) ralat = 'Pengesahan kata laluan tidak sepadan.';
     else if (!d.Persetujuan_PDPA) ralat = 'Anda mesti bersetuju dengan Notis Privasi (PDPA 2010) untuk meneruskan.';
@@ -893,9 +893,15 @@
   ['profEmel', 'dfEmel', 'usrEmel', 'tpDpoEmel', 'tpRepo', 'tpUrlPaparan'].forEach(function (i) { huruf(i, function (v) { return v.toLowerCase(); }); });
   $('dfKL').addEventListener('input', function () { kekuatan($('dfKekuatan'), this.value); });
   $('passBaharu').addEventListener('input', function () { kekuatan($('kekuatanBaharu'), this.value); });
-  $('dfPeranan').addEventListener('change', function () {
-    $('dfBlokIbuBapa').style.display = this.value === 'Guru' ? 'none' : 'block'; $('noSeksyenAkaun').textContent = this.value === 'Guru' ? '3' : '4';
-  });
+  function selarasBorangDaftar() {
+    const guru = $('dfPeranan').value === 'Guru';
+    $('dfBlokIbuBapa').style.display = guru ? 'none' : 'block';
+    $('noSeksyenAkaun').textContent = guru ? '3' : '4';
+  }
+  $('dfPeranan').addEventListener('change', selarasBorangDaftar);
+  $('borangDaftar').addEventListener('reset', function () { setTimeout(selarasBorangDaftar, 0); });
+  window.addEventListener('pageshow', selarasBorangDaftar);
+  selarasBorangDaftar();
   $('usrPeranan').addEventListener('change', ubahPerananBorang);
   $('carianPengguna').addEventListener('input', paparPengguna);
   $('borangLogin').addEventListener('submit', prosesLogin);
