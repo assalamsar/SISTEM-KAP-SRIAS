@@ -201,10 +201,11 @@
             <div class="card-header"><h3>Senarai Guru</h3>
               <div class="baris-btn">
                 <input type="search" id="carianGuru" class="form-control" style="width:220px; padding:8px 12px;" placeholder="Cari nama / ID / kelas">
+                <button type="button" class="btn btn-primary btn-sm" data-aksi="guru-baharu">+ Tambah Guru</button>
                 <button type="button" class="btn btn-outline btn-sm" data-aksi="guru-muat">Segar Semula</button>
               </div>
             </div>
-            <div class="kotak-info">Pilih kelas seliaan bagi setiap guru, kemudian tekan Simpan. Guru kelas hanya boleh melihat dan mengurus pelajar, markah dan slip bagi kelas seliaannya. Pilih SEMUA KELAS bagi guru yang menyelia semua kelas. Akaun guru baharu didaftarkan melalui Pengurusan Pengguna.</div>
+            <div class="kotak-info">Pilih kelas seliaan bagi setiap guru, kemudian tekan Simpan. Guru kelas hanya boleh melihat dan mengurus pelajar, markah dan slip bagi kelas seliaannya. Pilih SEMUA KELAS bagi guru yang menyelia semua kelas. Tekan <b>+ Tambah Guru</b> untuk mendaftar guru baharu, <b>Edit</b> untuk mengubah maklumat guru, atau <b>Padam</b> untuk memadam akaun guru.</div>
             <div class="table-responsive"><table><thead><tr><th>Nama Guru</th><th>Hubungi</th><th>Status</th><th>Kelas Seliaan</th><th>Bil. Pelajar</th><th>Tindakan</th></tr></thead>
             <tbody id="tbodyGuru"></tbody></table></div>
           </div>
@@ -512,6 +513,26 @@
           </div>
         </section>
 
+        <section id="secJadualMarkah" class="halaman-sek" style="display:none;">
+          <div class="card">
+            <div class="card-header"><h3>Markah Keseluruhan dan Kedudukan</h3></div>
+            <div class="kotak-info">Semua markah pelajar bagi satu darjah dalam satu jadual. Jadual menunjukkan kedudukan dalam kelas dan kedudukan dalam darjah (semua kelas). Cetak dalam kertas A4 melintang, atau muat turun satu fail Excel (satu helaian bagi keseluruhan darjah dan satu helaian bagi setiap kelas).</div>
+            <div class="grid-4" style="margin-bottom:12px;">
+              <div><label class="lbl" for="jmSesi">Peperiksaan</label><select id="jmSesi" class="form-control"></select></div>
+              <div><label class="lbl" for="jmDarjah">Darjah</label><select id="jmDarjah" class="form-control"></select></div>
+              <div><label class="lbl" for="jmKelas">Kelas</label><select id="jmKelas" class="form-control"></select></div>
+              <div><label class="lbl" for="jmSusun">Susunan</label><select id="jmSusun" class="form-control"><option value="kedudukan">Ikut kedudukan</option><option value="nama">Ikut nama</option></select></div>
+            </div>
+            <select id="jmKelasTersembunyi" style="display:none;" aria-hidden="true" tabindex="-1"></select>
+            <div class="baris-btn" style="margin-bottom:12px;">
+              <button type="button" class="btn btn-primary" data-aksi="jm-muat">Papar Jadual Markah</button>
+              <button type="button" class="btn btn-aksen" id="btnJmCetak" data-aksi="jm-cetak" disabled>Cetak (A4 Melintang)</button>
+              <button type="button" class="btn btn-outline" id="btnJmExcel" data-aksi="jm-excel" disabled>Muat Turun Excel</button>
+            </div>
+            <div id="jmKandungan"></div>
+          </div>
+        </section>
+
         <section id="secTetapanExam" class="halaman-sek" style="display:none;">
           <div class="sub-tab" id="subTabExam">
             <button type="button" class="aktif" data-aksi="tab-exam" data-tab="sesi">Sesi Peperiksaan</button>
@@ -775,6 +796,37 @@
           <button type="button" class="btn btn-primary" data-aksi="sem-lulus">Sahkan Bayaran</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Modal guru (Maklumat Guru) -->
+  <div id="modalGuru" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="tajukModalGuru">
+    <div class="modal-box">
+      <div class="card-header"><h3 id="tajukModalGuru">Tambah Guru</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalGuru">Tutup</button></div>
+      <form id="borangGuru" novalidate>
+        <input type="hidden" id="grId">
+        <div class="form-group"><label for="grNama">Nama Penuh Guru *</label><input id="grNama" class="form-control huruf-besar" maxlength="100" required></div>
+        <div class="grid-2">
+          <div class="form-group"><label for="grIdLogin">ID Pengguna (log masuk) *</label><input id="grIdLogin" class="form-control huruf-besar" maxlength="20" autocomplete="off" placeholder="4 hingga 20 aksara"></div>
+          <div class="form-group"><label for="grEmel">Alamat Emel *</label><input type="email" id="grEmel" class="form-control huruf-kecil" required></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label for="grTel">No. Telefon</label><input id="grTel" class="form-control" inputmode="numeric" maxlength="12"></div>
+          <div class="form-group"><label for="grStatus">Status Akaun</label>
+            <select id="grStatus" class="form-control"><option value="Aktif">Aktif</option><option value="Digantung">Digantung</option></select></div>
+        </div>
+        <div class="form-group"><label for="grKelas">Kelas Seliaan (Guru Kelas)</label><select id="grKelas" class="form-control"></select>
+          <p class="bantuan">Guru hanya boleh melihat pelajar, markah dan slip bagi kelas ini. Jika kelas sudah ada guru kelas, sistem akan bertanya sama ada mahu memindahkannya.</p></div>
+        <div class="form-group" id="grKotakSetSemula" style="display:none;">
+          <label class="kotak-setuju"><input type="checkbox" id="grSetSemula"><span>Set semula kata laluan (sistem menjana kata laluan sementara dan guru wajib menukarnya).</span></label>
+        </div>
+        <p class="bantuan" id="grBantuanBaharu">Kata laluan sementara dijana oleh sistem dan dipaparkan sekali sahaja selepas simpan. Akses modul lalai: Yuran, Peperiksaan, UPKK dan Laporan (boleh diubah melalui Pengurusan Pengguna).</p>
+        <div class="baris-btn" style="justify-content:flex-end; margin-top:14px;">
+          <button type="button" class="btn btn-outline" data-aksi="tutup-modal" data-modal="modalGuru">Batal</button>
+          <button type="submit" class="btn btn-primary">Simpan Guru</button>
+        </div>
+      </form>
     </div>
   </div>
 
