@@ -43,7 +43,7 @@ window.KANDUNGAN = (function () {
 <ul>
 <li>Mendaftar, mengesahkan dan mengurus akaun pengguna.</li>
 <li>Pengurusan pelajar, yuran, kewangan sekolah, peperiksaan dan keputusan UPKK.</li>
-<li>Komunikasi rasmi antara Sekolah, guru dan ibu bapa / penjaga, termasuk peringatan yuran dan pemberitahuan melalui WhatsApp (boleh dihentikan oleh pengguna dalam Profil &amp; Privasi).</li>
+<li>Komunikasi rasmi antara Sekolah, guru dan ibu bapa / penjaga, termasuk peringatan yuran dan pemberitahuan melalui WhatsApp (boleh dihentikan oleh pengguna dalam Profil &amp; Privasi; penjaga tanpa akaun boleh memohon melalui pejabat sekolah).</li>
 <li>Keselamatan sistem, pencegahan penyalahgunaan dan pemeriksaan audit.</li>
 <li>Pematuhan keperluan undang-undang dan arahan pihak berkuasa yang berkaitan.</li>
 </ul>
@@ -75,7 +75,7 @@ window.KANDUNGAN = (function () {
 <p>Anda juga berperanan menjaga kerahsiaan kata laluan dan tidak berkongsi akaun.</p>
 
 <h4>8. Penyimpanan data</h4>
-<p>Data disimpan selama diperlukan bagi tujuan di atas atau sepanjang tempoh yang dikehendaki oleh undang-undang. Log audit disimpan mengikut tempoh yang ditetapkan Sekolah (lalai 2 tahun). Permohonan pendaftaran yang ditolak dipadam secara berkala (lalai 90 hari). Data yang tidak lagi diperlukan dipadam atau dinyahkenalpastikan.</p>
+<p>Data disimpan selama diperlukan bagi tujuan di atas atau sepanjang tempoh yang dikehendaki oleh undang-undang. Log audit disimpan mengikut tempoh yang ditetapkan Sekolah (lalai 2 tahun). Log peringatan WhatsApp disimpan mengikut tempoh yang sama dengan log audit. Permohonan pendaftaran yang ditolak dipadam secara berkala (lalai 90 hari). Data yang tidak lagi diperlukan dipadam atau dinyahkenalpastikan.</p>
 
 <h4>9. Hak anda</h4>
 <p>Anda berhak untuk: mengakses data peribadi anda; meminta pembetulan; menarik balik persetujuan; meminta penghapusan atau had pemprosesan; meminta salinan data (kebolehpindahan data); dan membuat aduan. Selepas log masuk, bahagian <em>Profil &amp; Privasi</em> membolehkan anda melihat dan memuat turun data anda, mengedit maklumat profil, serta memadam akaun anda. Bagi permintaan lain, hubungi Pegawai Perlindungan Data sekolah (butiran di bawah); sekolah akan menjawab dalam tempoh 21 hari. Anda juga boleh mengemukakan aduan kepada Jabatan Perlindungan Data Peribadi Malaysia.</p>
@@ -111,7 +111,7 @@ ${blokDPO(info, true)}
 <ul>
 <li>Registering, verifying and managing user accounts.</li>
 <li>Student, fee, school finance, examination and UPKK result management.</li>
-<li>Official communication between the School, teachers and parents / guardians, including fee reminders and notices via WhatsApp (which users may stop under Profile &amp; Privacy).</li>
+<li>Official communication between the School, teachers and parents / guardians, including fee reminders and notices via WhatsApp (which users may stop under Profile &amp; Privacy; guardians without an account may ask the school office).</li>
 <li>System security, misuse prevention and audit.</li>
 <li>Compliance with legal requirements and lawful requests from authorities.</li>
 </ul>
@@ -142,7 +142,7 @@ ${blokDPO(info, true)}
 </ul>
 
 <h4>8. Retention</h4>
-<p>Data is kept only as long as necessary for the purposes above or as required by law. Audit logs are kept for the period set by the School (default 2 years). Rejected registration requests are deleted periodically (default 90 days).</p>
+<p>Data is kept only as long as necessary for the purposes above or as required by law. Audit logs and WhatsApp reminder logs are kept for the period set by the School (default 2 years). Rejected registration requests are deleted periodically (default 90 days).</p>
 
 <h4>9. Your rights</h4>
 <p>You may request access to your personal data, correction, withdrawal of consent, deletion or restriction of processing, a copy of your data (data portability), and lodge a complaint. After logging in, <em>Profile &amp; Privacy</em> lets you view and download your data, edit your profile and delete your account. For other requests, contact the School's Data Protection Officer (details below); the School will respond within 21 days. You may also complain to the Personal Data Protection Department of Malaysia.</p>
@@ -204,7 +204,7 @@ ${blokDPO(info, false)}`;
     ['Bagaimana memasang sistem ini pada telefon?', 'Android (Chrome): menu pelayar, pilih Pasang aplikasi atau Tambah ke skrin utama. iPhone (Safari): butang Kongsi, kemudian Tambah ke Skrin Utama. Logo sekolah akan muncul sebagai ikon aplikasi.'],
     ['Adakah data saya disandarkan?', 'Ya. Pentadbir boleh menjana sandaran pangkalan data ke Google Drive secara manual atau automatik setiap hari.'],
     ['Bagaimana mencetak resit yuran atau slip peperiksaan?', 'Buka Yuran dan Resit atau Keputusan Anak, tekan butang Resit atau Cetak Slip, kemudian tekan Cetak (A4) dan pilih pencetak atau Simpan sebagai PDF.'],
-    ['Bagaimana menghentikan peringatan WhatsApp?', 'Pergi ke Profil &amp; Privasi dan nyahtanda pilihan Pemberitahuan WhatsApp. Pilihan anda dihormati serta-merta oleh sistem.'],
+    ['Bagaimana menghentikan peringatan WhatsApp?', 'Pergi ke Profil &amp; Privasi dan nyahtanda pilihan Pemberitahuan WhatsApp. Pilihan anda dihormati serta-merta oleh sistem. Penjaga yang tidak mempunyai akaun boleh memohon melalui pejabat sekolah.'],
     ['Mengapa keputusan peperiksaan anak saya tidak dipaparkan?', 'Keputusan hanya dipaparkan selepas diterbitkan oleh sekolah. Keputusan juga boleh ditahan sementara oleh sekolah (contohnya menunggu penyelesaian yuran). Sebab dipaparkan pada halaman Keputusan Anak; sila hubungi pejabat sekolah.'],
     ['Siapa yang perlu dihubungi jika berlaku masalah atau aduan privasi?', 'Hubungi Pegawai Perlindungan Data sekolah melalui butiran dalam Notis Privasi, atau pejabat sekolah.']
   ];
@@ -219,6 +219,15 @@ ${blokDPO(info, false)}`;
     const v = esc((info && info.versi) || '');
     return `
 <div class="kotak-nota"><strong>Versi sistem:</strong> ${v}<br><strong>Tarikh keluaran:</strong> ${esc((info && info.tarikhVersi) || '')}<br><strong>Versi Notis Privasi:</strong> ${esc((info && info.versiNotis) || '')}</div>
+<h4>Versi 3.5.1</h4>
+<ul>
+<li>Keselamatan: perlindungan suntikan formula dalam helaian pangkalan data bagi semua input pengguna.</li>
+<li>Keselamatan: penukaran kata laluan sementara, persetujuan Notis Privasi dan kebenaran akses modul kini dikuatkuasa di pelayan.</li>
+<li>Keselamatan: ID akaun tidak lagi dikitar semula selepas akaun dipadam; had percubaan log masuk diperketat.</li>
+<li>Perubahan kelas seliaan atau akses modul memerlukan pengguna berkenaan log masuk semula.</li>
+<li>Peringatan WhatsApp: pilihan tidak mahu menerima dikuatkuasa di pelayan; Admin boleh menanda penjaga tanpa akaun; log peringatan dibersihkan mengikut tempoh simpanan.</li>
+<li>Import pelajar: nama kelas dalam lajur Darjah dikesan dengan betul; perlindungan tambahan bagi fail PDF.</li>
+</ul>
 <h4>Versi 3.5.0</h4>
 <ul>
 <li>Pembaikan: ID pengguna bertindih menyebabkan kelulusan akaun kedua gagal dan padam akaun memadam semua akaun. ID kini unik dan padam hanya membuang satu baris.</li>
