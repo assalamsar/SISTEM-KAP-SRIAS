@@ -86,6 +86,8 @@
       if (/^\d+$/.test(nama)) return;
       let darjah = sel('darjah'), kelas = sel('kelas');
       if (peta.darjahkelas !== undefined) { const pk = pecahDarjahKelas(sel('darjahkelas')); if (!darjah) darjah = pk.darjah; if (!kelas) kelas = pk.kelas; }
+      // Lajur DARJAH yang mengandungi nama kelas juga (contoh "2 BESTARI" atau "TAHUN 2 BESTARI") tanpa lajur KELAS
+      if (darjah && !kelas) { const pk = pecahDarjahKelas(darjah); if (pk.darjah && pk.kelas) { darjah = pk.darjah; kelas = pk.kelas; } }
       darjah = normDarjah(darjah);
       if (!sel('darjah') && peta.darjahkelas === undefined && kelas) { const pk = pecahDarjahKelas(kelas); if (pk.darjah) { darjah = pk.darjah; kelas = pk.kelas; } }
       const p = { matrik: bersih(sel('matrik')).toUpperCase(), nama: nama, jantina: normJantina(sel('jantina')), darjah: darjah, kelas: bersih(kelas).toUpperCase(),
@@ -206,7 +208,9 @@
   function bacaPDF(buf) {
     return muatSkrip('lib/pdf.min.js').then(function () {
       akar.pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
-      return akar.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+      // isEvalSupported: false menutup CVE-2024-4367 (pelaksanaan kod daripada fon dalam PDF berniat jahat) pada pdf.js versi lama.
+      // Kemas kini juga lib/pdf.min.js ke versi 4.2.67 atau lebih baharu.
+      return akar.pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
     }).then(function (pdf) {
       const hal = []; for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) hal.push(i);
       return hal.reduce(function (p, n) {
