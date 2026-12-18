@@ -202,6 +202,8 @@ ${blokDPO(info, false)}`;
     ['Bagaimana saya melihat atau membetulkan data peribadi saya?', 'Pergi ke Profil &amp; Privasi selepas log masuk. Anda boleh melihat dan memuat turun data, menekan Edit Profil untuk mengemas kini nama, emel dan no. telefon, atau Padam Akaun Saya untuk menutup akaun.'],
     ['Bagaimana pentadbir menetapkan guru kelas?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Pilih kelas seliaan bagi guru dan tekan Simpan, atau gunakan bahagian Guru Kelas Mengikut Kelas. Guru perlu log masuk semula selepas kelasnya ditukar.'],
     ['Bagaimana menambah, mengedit atau memadam guru?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Tekan + Tambah Guru untuk guru baharu (kata laluan sementara dipaparkan sekali sahaja), Edit untuk mengubah maklumat, atau Padam untuk memadam akaun. Bagi guru yang bercuti, tukar status kepada Digantung.'],
+    ['Bagaimana menaikkan kelas pelajar pada akhir tahun?', 'Admin pergi ke Pentadbiran, kemudian Naik Kelas Akhir Tahun. Kunci semua sesi peperiksaan tahun ini, semak kelas baharu bagi setiap kelas, kecualikan pelajar yang mengulang darjah, kemudian tekan Jalankan Naik Kelas. Sandaran dibuat secara automatik.'],
+    ['Adakah keputusan peperiksaan tahun lepas masih boleh dilihat selepas naik kelas?', 'Ya. Semua keputusan lama kekal mengikut kelas dan kedudukan pada masa peperiksaan. Ibu bapa boleh melihat dan mencetaknya melalui Keputusan Peperiksaan dan Prestasi, termasuk selepas anak tamat sekolah.'],
     ['Bagaimana melihat markah keseluruhan dan kedudukan pelajar?', 'Pergi ke Peperiksaan, kemudian Markah Keseluruhan. Pilih peperiksaan dan darjah, kemudian tekan Papar. Jadual menunjukkan kedudukan dalam kelas dan dalam darjah, dan boleh dicetak atau dimuat turun sebagai fail Excel.'],
     ['Siapa yang boleh melihat maklumat anak saya?', 'Hanya anda sebagai ibu bapa / penjaga yang dipautkan, guru kelas berkaitan dan pentadbir sekolah.'],
     ['Bagaimana memasang sistem ini pada telefon?', 'Android (Chrome): menu pelayar, pilih Pasang aplikasi atau Tambah ke skrin utama. iPhone (Safari): butang Kongsi, kemudian Tambah ke Skrin Utama. Logo sekolah akan muncul sebagai ikon aplikasi.'],
@@ -222,6 +224,13 @@ ${blokDPO(info, false)}`;
     const v = esc((info && info.versi) || '');
     return `
 <div class="kotak-nota"><strong>Versi sistem:</strong> ${v}<br><strong>Tarikh keluaran:</strong> ${esc((info && info.tarikhVersi) || '')}<br><strong>Versi Notis Privasi:</strong> ${esc((info && info.versiNotis) || '')}</div>
+<h4>Versi 3.8.0</h4>
+<ul>
+<li>Naik Kelas Akhir Tahun (Admin): naikkan semua pelajar ke darjah seterusnya sekali gus, dengan pratonton, pengecualian individu (ulang darjah, tamat, berpindah), sandaran automatik dan pilihan untuk membatalkan.</li>
+<li>Pelajar darjah akhir ditandakan Tamat sekolah. Kelas baharu ditambah ke Senarai Kelas secara automatik, dan guru kelas boleh kekal atau ikut pelajar.</li>
+<li>Keputusan peperiksaan lama kekal dalam sistem mengikut kelas, kedudukan dan guru kelas pada masa peperiksaan.</li>
+<li>Ibu bapa boleh melihat dan mencetak semua keputusan lama anak, termasuk selepas anak naik kelas, tamat sekolah atau berpindah.</li>
+</ul>
 <h4>Versi 3.7.0</h4>
 <ul>
 <li>Maklumat Guru: butang Tambah Guru, Edit dan Padam terus pada halaman tersebut (termasuk set semula kata laluan dan status Digantung).</li>
