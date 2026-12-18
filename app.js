@@ -360,7 +360,7 @@
         navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman')]));
       K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('x2', 'Kewangan dan Lejar', 'wallet', 'akan'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
       K.push(kumpulanNav('admin', 'Pentadbiran', 'shield', [
-        navItem('Pengguna', 'Pengurusan Pengguna', 'users', 'halaman', true), navItem('Audit', 'Log Audit Sistem', 'shield', 'halaman'),
+        navItem('Pengguna', 'Pengurusan Pengguna', 'users', 'halaman', true), navItem('Guru', 'Maklumat Guru', 'user', 'halaman'), navItem('Audit', 'Log Audit Sistem', 'shield', 'halaman'),
         navItem('Sandaran', 'Sandaran Data', 'db', 'halaman'), navItem('Tetapan', 'Tetapan Sistem', 'sliders', 'halaman')]));
     } else if (u.Peranan === 'Guru') {
       K.push(kumpulanNav('yuran', 'Pelajar', 'users', [navItem('Pelajar', 'Daftar dan Urus Pelajar', 'users', 'halaman')]));
