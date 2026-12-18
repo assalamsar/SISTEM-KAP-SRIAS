@@ -1,6 +1,6 @@
 /* SRIAS: Daftar pelajar daripada fail Excel, Word, PDF atau CSV.
    Fail dibaca sepenuhnya dalam pelayar (tiada fail dihantar ke pihak ketiga). Hanya baris pelajar yang disemak dihantar ke pelayan.
-   Pustaka (dihos sendiri dalam folder lib/): SheetJS (xlsx/xls/csv), mammoth (docx), pdf.js (pdf). */
+   Pustaka (dihos sendiri di akar repositori, bersama fail sistem): SheetJS (xlsx/xls/csv), mammoth (docx), pdf.js (pdf). */
 (function (akar) {
   'use strict';
 
@@ -183,7 +183,7 @@
     });
   }
   function bacaExcel(buf) {
-    return muatSkrip('lib/xlsx.mini.min.js').then(function () {
+    return muatSkrip('xlsx.mini.min.js').then(function () {
       const wb = akar.XLSX.read(buf, { type: 'array', cellDates: false });
       let terbaik = [];
       wb.SheetNames.forEach(function (n) {
@@ -194,7 +194,7 @@
     });
   }
   function bacaWord(buf) {
-    return muatSkrip('lib/mammoth.browser.min.js').then(function () {
+    return muatSkrip('mammoth.browser.min.js').then(function () {
       return akar.mammoth.convertToHtml({ arrayBuffer: buf });
     }).then(function (r) {
       const doc = new DOMParser().parseFromString(r.value, 'text/html');
@@ -206,10 +206,10 @@
     });
   }
   function bacaPDF(buf) {
-    return muatSkrip('lib/pdf.min.js').then(function () {
-      akar.pdfjsLib.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+    return muatSkrip('pdf.min.js').then(function () {
+      akar.pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
       // isEvalSupported: false menutup CVE-2024-4367 (pelaksanaan kod daripada fon dalam PDF berniat jahat) pada pdf.js versi lama.
-      // Kemas kini juga lib/pdf.min.js ke versi 4.2.67 atau lebih baharu.
+      // Kemas kini juga pdf.min.js ke versi 4.2.67 atau lebih baharu.
       return akar.pdfjsLib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise;
     }).then(function (pdf) {
       const hal = []; for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) hal.push(i);
@@ -254,7 +254,7 @@
       paparPratonton(h);
     }).catch(function (e) {
       st.pelajar = [];
-      $('hasilBacaFail').textContent = 'Fail tidak dapat dibaca: ' + (e && e.message ? e.message : 'ralat tidak diketahui') + (/memuatkan/.test(String(e && e.message)) ? ' (Fungsi ini memerlukan folder lib dimuat naik ke GitHub bersama fail sistem.)' : '');
+      $('hasilBacaFail').textContent = 'Fail tidak dapat dibaca: ' + (e && e.message ? e.message : 'ralat tidak diketahui') + (/memuatkan/.test(String(e && e.message)) ? ' (Fungsi ini memerlukan fail xlsx.mini.min.js, mammoth.browser.min.js, pdf.min.js dan pdf.worker.min.js dimuat naik ke GitHub bersama fail sistem.)' : '');
     });
   }
   function semakTampal() {
