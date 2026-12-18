@@ -90,7 +90,8 @@
       if (!r.ok) return notif(r.mesej, 'ralat');
       $('kandunganPrestasi').innerHTML = r.anak.map(function (a) {
         if (a.Ditahan) return '<div class="card"><div class="card-header"><h3>' + esc(a.Nama_Pelajar) + '</h3></div><div class="kotak-nota"><b>Keputusan tidak dapat dipaparkan.</b><br>' + esc(a.Sebab) + '</div></div>';
-        return kadMurid(a.Nama_Pelajar, 'Tahun ' + a.Darjah + ' ' + a.Kelas, a.rekod, '<button type="button" class="btn btn-primary btn-sm" data-aksi="pr-buku" data-id="' + esc(a.ID_Pelajar) + '">Cetak Buku Rekod</button>');
+        const sub = a.Status_Pelajar === 'Tamat' ? 'Tamat sekolah (kelas terakhir: Tahun ' + a.Darjah + ' ' + a.Kelas + ')' : a.Status_Pelajar === 'Berpindah' ? 'Berpindah sekolah (kelas terakhir: Tahun ' + a.Darjah + ' ' + a.Kelas + ')' : 'Tahun ' + a.Darjah + ' ' + a.Kelas;
+        return kadMurid(a.Nama_Pelajar, sub, a.rekod, '<button type="button" class="btn btn-primary btn-sm" data-aksi="pr-buku" data-id="' + esc(a.ID_Pelajar) + '">Cetak Buku Rekod</button>');
       }).join('') || '<div class="card"><div class="kotak-nota">Tiada anak dipautkan kepada akaun anda. Sila hubungi pejabat sekolah.</div></div>';
     });
   }
