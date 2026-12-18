@@ -201,6 +201,8 @@ ${blokDPO(info, false)}`;
     ['Mengapa semua maklumat perlu dalam huruf besar?', 'Nama dan alamat diseragamkan dalam huruf besar supaya sepadan dengan rekod rasmi dan memudahkan semakan. Alamat emel dikecualikan.'],
     ['Bagaimana saya melihat atau membetulkan data peribadi saya?', 'Pergi ke Profil &amp; Privasi selepas log masuk. Anda boleh melihat dan memuat turun data, menekan Edit Profil untuk mengemas kini nama, emel dan no. telefon, atau Padam Akaun Saya untuk menutup akaun.'],
     ['Bagaimana pentadbir menetapkan guru kelas?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Pilih kelas seliaan bagi guru dan tekan Simpan, atau gunakan bahagian Guru Kelas Mengikut Kelas. Guru perlu log masuk semula selepas kelasnya ditukar.'],
+    ['Bagaimana menambah, mengedit atau memadam guru?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Tekan + Tambah Guru untuk guru baharu (kata laluan sementara dipaparkan sekali sahaja), Edit untuk mengubah maklumat, atau Padam untuk memadam akaun. Bagi guru yang bercuti, tukar status kepada Digantung.'],
+    ['Bagaimana melihat markah keseluruhan dan kedudukan pelajar?', 'Pergi ke Peperiksaan, kemudian Markah Keseluruhan. Pilih peperiksaan dan darjah, kemudian tekan Papar. Jadual menunjukkan kedudukan dalam kelas dan dalam darjah, dan boleh dicetak atau dimuat turun sebagai fail Excel.'],
     ['Siapa yang boleh melihat maklumat anak saya?', 'Hanya anda sebagai ibu bapa / penjaga yang dipautkan, guru kelas berkaitan dan pentadbir sekolah.'],
     ['Bagaimana memasang sistem ini pada telefon?', 'Android (Chrome): menu pelayar, pilih Pasang aplikasi atau Tambah ke skrin utama. iPhone (Safari): butang Kongsi, kemudian Tambah ke Skrin Utama. Logo sekolah akan muncul sebagai ikon aplikasi.'],
     ['Adakah data saya disandarkan?', 'Ya. Pentadbir boleh menjana sandaran pangkalan data ke Google Drive secara manual atau automatik setiap hari.'],
@@ -220,6 +222,12 @@ ${blokDPO(info, false)}`;
     const v = esc((info && info.versi) || '');
     return `
 <div class="kotak-nota"><strong>Versi sistem:</strong> ${v}<br><strong>Tarikh keluaran:</strong> ${esc((info && info.tarikhVersi) || '')}<br><strong>Versi Notis Privasi:</strong> ${esc((info && info.versiNotis) || '')}</div>
+<h4>Versi 3.7.0</h4>
+<ul>
+<li>Maklumat Guru: butang Tambah Guru, Edit dan Padam terus pada halaman tersebut (termasuk set semula kata laluan dan status Digantung).</li>
+<li>Peperiksaan: halaman baharu Markah Keseluruhan. Semua markah bagi satu darjah dalam satu jadual, dengan kedudukan dalam kelas dan kedudukan dalam darjah.</li>
+<li>Jadual markah boleh dicetak (A4 melintang) atau dimuat turun sebagai satu fail Excel (satu helaian bagi darjah dan setiap kelas).</li>
+</ul>
 <h4>Versi 3.6.0</h4>
 <ul>
 <li>Halaman baharu Maklumat Guru (Admin): senarai guru, kelas seliaan, bilangan pelajar, kelas tanpa guru kelas.</li>
