@@ -195,6 +195,26 @@
           </div>
         </section>
 
+        <section id="secGuru" class="halaman-sek" style="display:none;">
+          <div id="guruRingkasan"></div>
+          <div class="card">
+            <div class="card-header"><h3>Senarai Guru</h3>
+              <div class="baris-btn">
+                <input type="search" id="carianGuru" class="form-control" style="width:220px; padding:8px 12px;" placeholder="Cari nama / ID / kelas">
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="guru-muat">Segar Semula</button>
+              </div>
+            </div>
+            <div class="kotak-info">Pilih kelas seliaan bagi setiap guru, kemudian tekan Simpan. Guru kelas hanya boleh melihat dan mengurus pelajar, markah dan slip bagi kelas seliaannya. Pilih SEMUA KELAS bagi guru yang menyelia semua kelas. Akaun guru baharu didaftarkan melalui Pengurusan Pengguna.</div>
+            <div class="table-responsive"><table><thead><tr><th>Nama Guru</th><th>Hubungi</th><th>Status</th><th>Kelas Seliaan</th><th>Bil. Pelajar</th><th>Tindakan</th></tr></thead>
+            <tbody id="tbodyGuru"></tbody></table></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Guru Kelas Mengikut Kelas</h3></div>
+            <div class="kotak-info">Cara pantas menetapkan guru kelas bagi setiap kelas. Jika kelas sudah ada guru kelas, sistem akan meminta pengesahan sebelum memindahkannya.</div>
+            <div id="kandunganGuruKelas"></div>
+          </div>
+        </section>
+
         <section id="secAudit" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Rekod Audit Aktiviti Sistem (100 Terkini)</h3>
@@ -340,7 +360,7 @@
           <div class="card">
             <div class="card-header"><h3>Senarai Kelas</h3>
               <button type="button" class="btn btn-primary" data-aksi="kelas-baharu">+ Tambah Kelas</button></div>
-            <div class="kotak-info">Senarai ini digunakan semasa mendaftar pelajar, menetapkan kelas guru dan memilih kelas dalam peperiksaan.</div>
+            <div class="kotak-info">Senarai ini digunakan semasa mendaftar pelajar, menetapkan kelas guru dan memilih kelas dalam peperiksaan. Guru kelas ditetapkan melalui Pentadbiran, kemudian Maklumat Guru.</div>
             <div id="kandunganKelas"></div>
           </div>
         </section>
@@ -555,7 +575,7 @@
             </select></div>
         </div>
         <div class="grid-2">
-          <div class="form-group" id="kotakKelasGuru" style="display:none;"><label for="usrKelas">Kelas Seliaan Guru</label><input id="usrKelas" class="form-control huruf-besar" placeholder="CONTOH: 3 FIRDAUS ATAU SEMUA"></div>
+          <div class="form-group" id="kotakKelasGuru" style="display:none;"><label for="usrKelas">Kelas Seliaan Guru</label><input id="usrKelas" class="form-control huruf-besar" placeholder="CONTOH: 3 FIRDAUS ATAU SEMUA"><p class="bantuan">Mesti sepadan dengan Senarai Kelas. Lebih mudah: gunakan Pentadbiran, kemudian Maklumat Guru.</p></div>
           <div class="form-group"><label for="usrStatus">Status Akaun</label>
             <select id="usrStatus" class="form-control">
               <option value="Aktif">Aktif</option><option value="Menunggu Kelulusan">Menunggu Kelulusan</option><option value="Digantung">Digantung</option><option value="Ditolak">Ditolak</option>
@@ -844,5 +864,6 @@
   <script src="importfail.js"></script>
   <script src="peperiksaan.js"></script>
   <script src="prestasi.js"></script>
+  <script src="guru.js"></script>
 </body>
 </html>
