@@ -356,7 +356,7 @@
         navItem('Bil', 'Bil Yuran', 'file', 'halaman'), navItem('Bayaran', 'Pengesahan Bayaran', 'wallet', 'halaman', true),
         navItem('LaporanYuran', 'Laporan Tunggakan', 'chart', 'halaman'), navItem('Peringatan', 'Peringatan WhatsApp', 'chat', 'halaman')]));
       K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [
-        navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman'),
+        navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman'),
         navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman')]));
       K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('x2', 'Kewangan dan Lejar', 'wallet', 'akan'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
       K.push(kumpulanNav('admin', 'Pentadbiran', 'shield', [
@@ -364,7 +364,7 @@
         navItem('Sandaran', 'Sandaran Data', 'db', 'halaman'), navItem('Tetapan', 'Tetapan Sistem', 'sliders', 'halaman')]));
     } else if (u.Peranan === 'Guru') {
       K.push(kumpulanNav('yuran', 'Pelajar', 'users', [navItem('Pelajar', 'Daftar dan Urus Pelajar', 'users', 'halaman')]));
-      K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman')]));
+      K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman')]));
       K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('x6', 'Analisis Kelas', 'chart', 'akan')]));
     } else {
       K.push(kumpulanNav('yuran', 'Pelajar dan Yuran', 'wallet', [navItem('YuranSaya', 'Yuran dan Resit', 'file', 'halaman')]));
