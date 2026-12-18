@@ -25,7 +25,9 @@
       st.peringatan = r.data; st.selang = r.selangHari; st.dibuka = {};
       $('statusWA').innerHTML = 'Tekan <b>Hantar Seterusnya</b>. WhatsApp akan dibuka dengan mesej yang sudah siap untuk seorang ibu bapa; tekan Hantar dalam WhatsApp, kembali ke sini dan tekan semula untuk ibu bapa berikutnya. Anda juga boleh menekan butang <b>WhatsApp</b> pada baris tertentu.';
       $('tbodyPeringatan').innerHTML = r.data.map(function (g) {
-        const pautan = g.OptOut ? '<span class="badge b-tunggu">Tidak mahu menerima WhatsApp</span>' : g.Telefon_WA ? '<a class="btn btn-aksen btn-sm" href="https://wa.me/' + esc(g.Telefon_WA) + '?text=' + esc(encodeURIComponent(g.Mesej)) + '" target="_blank" rel="noopener noreferrer" data-aksi="wa-catat" data-kunci="' + esc(g.Kunci) + '">WhatsApp</a>' : '<span class="teks-kecil">Tiada no. mudah alih sah</span>';
+        let pautan = g.OptOut ? '<span class="badge b-tunggu">Tidak mahu menerima WhatsApp</span>' : g.Telefon_WA ? '<a class="btn btn-aksen btn-sm" href="https://wa.me/' + esc(g.Telefon_WA) + '?text=' + esc(encodeURIComponent(g.Mesej)) + '" target="_blank" rel="noopener noreferrer" data-aksi="wa-catat" data-kunci="' + esc(g.Kunci) + '">WhatsApp</a>' : '<span class="teks-kecil">Tiada no. mudah alih sah</span>';
+        // Penjaga tanpa akaun tidak boleh menetapkan pilihan sendiri: Admin menandanya atas permintaan penjaga
+        if (!g.Akaun) pautan += ' <button type="button" class="btn btn-outline btn-sm" data-aksi="wa-penjaga" data-kunci="' + esc(g.Kunci) + '" data-aktif="' + (g.OptOut ? '1' : '0') + '">' + (g.OptOut ? 'Benarkan WhatsApp' : 'Henti WhatsApp') + '</button>';
         return '<tr data-kunci="' + esc(g.Kunci) + '"><td><b>' + esc(g.Nama) + '</b></td><td>' + g.Pelajar.map(esc).join('<br>') + '</td><td>' + esc(g.Telefon_Topeng) + '</td><td>' + esc(g.Bil) + '</td><td><b>' + RM(g.Jumlah) + '</b></td><td class="sel-terakhir">' + esc(g.Terakhir || '-') + '</td><td>' + pautan + '</td></tr>';
       }).join('') || kosong(7, 'Tiada pelajar dengan tunggakan yuran.');
       kemaskiniAntrian();
@@ -41,7 +43,7 @@
   }
   function tandaDibuka(kunci) {
     st.dibuka[kunci] = true;
-    const tr = document.querySelector('#tbodyPeringatan tr[data-kunci="' + kunci.replace(/"/g, '') + '"]');
+    const tr = document.querySelector('#tbodyPeringatan tr[data-kunci="' + (window.CSS && CSS.escape ? CSS.escape(kunci) : kunci.replace(/["\\]/g, '')) + '"]');
     if (tr) { const td = tr.querySelector('.sel-terakhir'); if (td) td.textContent = 'Baru dibuka'; }
     kemaskiniAntrian();
   }
@@ -103,6 +105,11 @@
   S.halaman.Peringatan = muatPeringatan; S.halaman.TahanKeputusan = muatTahan;
   Object.assign(S.aksi, {
     'muat-peringatan': muatPeringatan, 'wa-seterusnya': seterusnya, 'wa-simpan-mesej': simpanMesej,
+    'wa-penjaga': function (el) {
+      const aktif = el.getAttribute('data-aktif') === '1';
+      S.sahkan(aktif ? 'Benarkan semula peringatan WhatsApp kepada penjaga ini?' : 'Tandakan penjaga ini sebagai tidak mahu menerima peringatan WhatsApp? Gunakan ini apabila penjaga membuat permintaan kepada sekolah.', { tajuk: 'Pilihan WhatsApp Penjaga', butang: aktif ? 'Benarkan' : 'Henti WhatsApp', bahaya: !aktif })
+        .then(function (ya) { if (!ya) return; api('tetapWAPenjaga', { kunci: el.getAttribute('data-kunci'), aktif: aktif }).then(function (r) { notif(r.mesej, r.ok ? 'ok' : 'ralat', 6000); if (r.ok) muatPeringatan(); }); });
+    },
     'wa-catat': function (el) { tandaDibuka(el.getAttribute('data-kunci')); api('catatPeringatan', { kunci: el.getAttribute('data-kunci') }, true); },
     'tahan-pilih': function () { tetapTahan(true); }, 'lepas-pilih': function () { tetapTahan(false); }, 'simpan-tahan-global': simpanTahanGlobal
   });
