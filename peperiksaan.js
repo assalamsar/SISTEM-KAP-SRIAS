@@ -270,13 +270,14 @@
         if (a.Ditahan) isi = '<div class="kotak-nota"><b>Keputusan tidak dapat dipaparkan.</b><br>' + esc(a.Sebab) + '</div>';
         else if (!a.Slip.length) isi = '<div class="kotak-info">Belum ada keputusan peperiksaan yang diterbitkan untuk anak anda.</div>';
         else isi = a.Slip.map(function (x, i) {
-          return '<div style="margin-bottom:18px;"><div class="baris-btn" style="justify-content:space-between; align-items:center; margin:10px 0 6px;"><h4 style="margin:0;">' + esc(x.Peperiksaan) + ' (' + esc(x.Tahun) + ')</h4><button type="button" class="btn btn-aksen btn-sm" data-aksi="kep-cetak" data-a="' + esc(a.ID_Pelajar) + '" data-i="' + i + '">Cetak Slip (A4)</button></div>' +
+          return '<div style="margin-bottom:18px;"><div class="baris-btn" style="justify-content:space-between; align-items:center; margin:10px 0 6px;"><h4 style="margin:0;">' + esc(x.Peperiksaan) + ' (' + esc(x.Tahun) + ') <span class="teks-kecil">| Darjah ' + esc(x.Darjah) + ' ' + esc(x.Kelas) + '</span></h4><button type="button" class="btn btn-aksen btn-sm" data-aksi="kep-cetak" data-a="' + esc(a.ID_Pelajar) + '" data-i="' + i + '">Cetak Slip (A4)</button></div>' +
             '<div class="table-responsive"><table><thead><tr><th>Subjek</th><th>Markah</th><th>Gred</th><th>Keterangan</th></tr></thead><tbody>' +
             x.Subjek.map(function (s) { return '<tr><td>' + esc(s.Nama) + '</td><td>' + esc(s.Markah) + '</td><td><b>' + esc(s.Gred) + '</b></td><td>' + esc(s.Keterangan) + '</td></tr>'; }).join('') +
             '<tr class="baris-jumlah"><td>Jumlah / Peratus</td><td colspan="3">' + dua0(x.Jumlah) + ' / ' + dua0(x.JumlahPenuh) + ' (' + dua0(x.Purata) + '%) | Gred keseluruhan: <b>' + esc(x.Gred) + '</b> | Kedudukan: ' + (x.Kedudukan ? esc(x.Kedudukan) + ' daripada ' + esc(x.JumlahPelajar) : '-') + '</td></tr></tbody></table></div>' +
             (x.Ulasan ? '<p class="teks-kecil" style="margin-top:6px;">Ulasan guru: ' + esc(x.Ulasan) + '</p>' : '') + '</div>';
         }).join('');
-        return '<div class="card"><div class="card-header"><h3>' + esc(a.Nama_Pelajar) + '</h3><span class="teks-kecil">Darjah ' + esc(a.Darjah) + ' ' + esc(a.Kelas) + '</span></div>' + isi + '</div>';
+        const label = a.Status_Pelajar === 'Tamat' ? 'Tamat sekolah (kelas terakhir: Darjah ' + a.Darjah + ' ' + a.Kelas + ')' : a.Status_Pelajar === 'Berpindah' ? 'Berpindah sekolah (kelas terakhir: Darjah ' + a.Darjah + ' ' + a.Kelas + ')' : 'Darjah ' + a.Darjah + ' ' + a.Kelas;
+        return '<div class="card"><div class="card-header"><h3>' + esc(a.Nama_Pelajar) + '</h3><span class="teks-kecil">' + esc(label) + '</span></div>' + (a.Slip.length > 1 ? '<p class="teks-kecil" style="margin:0 0 6px;">' + a.Slip.length + ' keputusan peperiksaan (terkini dahulu), termasuk tahun-tahun lepas.</p>' : '') + isi + '</div>';
       }).join('');
     });
   }
