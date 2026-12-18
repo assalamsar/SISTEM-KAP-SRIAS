@@ -200,6 +200,7 @@ ${blokDPO(info, false)}`;
     ['Mengapa akaun saya dikunci?', 'Akaun dikunci sementara selama 15 minit selepas 5 percubaan log masuk gagal berturut-turut bagi melindungi akaun anda.'],
     ['Mengapa semua maklumat perlu dalam huruf besar?', 'Nama dan alamat diseragamkan dalam huruf besar supaya sepadan dengan rekod rasmi dan memudahkan semakan. Alamat emel dikecualikan.'],
     ['Bagaimana saya melihat atau membetulkan data peribadi saya?', 'Pergi ke Profil &amp; Privasi selepas log masuk. Anda boleh melihat dan memuat turun data, menekan Edit Profil untuk mengemas kini nama, emel dan no. telefon, atau Padam Akaun Saya untuk menutup akaun.'],
+    ['Bagaimana pentadbir menetapkan guru kelas?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Pilih kelas seliaan bagi guru dan tekan Simpan, atau gunakan bahagian Guru Kelas Mengikut Kelas. Guru perlu log masuk semula selepas kelasnya ditukar.'],
     ['Siapa yang boleh melihat maklumat anak saya?', 'Hanya anda sebagai ibu bapa / penjaga yang dipautkan, guru kelas berkaitan dan pentadbir sekolah.'],
     ['Bagaimana memasang sistem ini pada telefon?', 'Android (Chrome): menu pelayar, pilih Pasang aplikasi atau Tambah ke skrin utama. iPhone (Safari): butang Kongsi, kemudian Tambah ke Skrin Utama. Logo sekolah akan muncul sebagai ikon aplikasi.'],
     ['Adakah data saya disandarkan?', 'Ya. Pentadbir boleh menjana sandaran pangkalan data ke Google Drive secara manual atau automatik setiap hari.'],
@@ -219,6 +220,12 @@ ${blokDPO(info, false)}`;
     const v = esc((info && info.versi) || '');
     return `
 <div class="kotak-nota"><strong>Versi sistem:</strong> ${v}<br><strong>Tarikh keluaran:</strong> ${esc((info && info.tarikhVersi) || '')}<br><strong>Versi Notis Privasi:</strong> ${esc((info && info.versiNotis) || '')}</div>
+<h4>Versi 3.6.0</h4>
+<ul>
+<li>Halaman baharu Maklumat Guru (Admin): senarai guru, kelas seliaan, bilangan pelajar, kelas tanpa guru kelas.</li>
+<li>Admin menetapkan guru kelas melalui senarai pilihan (mengikut guru atau mengikut kelas), dengan amaran jika kelas sudah mempunyai guru kelas.</li>
+<li>Kelas seliaan guru disemak berdasarkan Senarai Kelas supaya kesilapan taip tidak menyekat akses guru.</li>
+</ul>
 <h4>Versi 3.5.1</h4>
 <ul>
 <li>Keselamatan: perlindungan suntikan formula dalam helaian pangkalan data bagi semua input pengguna.</li>
