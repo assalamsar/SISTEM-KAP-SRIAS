@@ -216,6 +216,30 @@
           </div>
         </section>
 
+        <section id="secNaikKelas" class="halaman-sek" style="display:none;">
+          <div class="card">
+            <div class="card-header"><h3>Naik Kelas Akhir Tahun</h3>
+              <button type="button" class="btn btn-outline btn-sm" data-aksi="nk-muat">Segar Semula</button></div>
+            <div id="nkInfo"></div>
+            <div class="kotak-info"><b>Langkah:</b> (1) Kunci atau terbitkan semua sesi peperiksaan tahun ini. (2) Semak kelas baharu bagi setiap kelas; cadangan automatik ialah darjah seterusnya dengan nama kelas yang sama. (3) Tekan <b>Pelajar</b> untuk mengecualikan pelajar yang mengulang darjah, tamat atau berpindah. (4) Pilih tetapan guru kelas, kemudian tekan <b>Jalankan Naik Kelas</b>.<br>Keputusan peperiksaan lama kekal dalam sistem mengikut kelas asal, dan ibu bapa masih boleh melihat dan mencetaknya. Sandaran pangkalan data dibuat secara automatik sebelum naik kelas.</div>
+            <div class="table-responsive"><table><thead><tr><th>Kelas Sekarang</th><th>Bil. Pelajar Aktif</th><th>Guru Kelas</th><th>Kelas Baharu</th><th></th></tr></thead>
+            <tbody id="nkKelas"></tbody></table></div>
+            <div class="grid-2" style="margin-top:14px;">
+              <div class="form-group"><label for="nkGuru">Guru kelas selepas naik kelas</label>
+                <select id="nkGuru" class="form-control"><option value="kekal">Kekal dengan kelas masing-masing (contoh guru 3 FIRDAUS kekal di 3 FIRDAUS)</option><option value="ikut">Ikut pelajar ke kelas baharu (contoh guru 3 FIRDAUS ke 4 FIRDAUS)</option></select>
+                <p class="bantuan">Jika guru ikut pelajar, guru kelas darjah akhir dikosongkan kelasnya. Tetapkan semula melalui Maklumat Guru.</p></div>
+            </div>
+            <div id="nkRingkasan"></div>
+            <div class="baris-btn" style="justify-content:flex-end; margin-top:14px;"><button type="button" class="btn btn-primary" id="btnNkJalan" data-aksi="nk-jalan" disabled>Jalankan Naik Kelas</button></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Sejarah Naik Kelas</h3></div>
+            <div class="kotak-info">Naik kelas yang terakhir boleh dibatalkan selagi belum ada markah peperiksaan bagi tahun baharu.</div>
+            <div class="table-responsive"><table><thead><tr><th>Tahun</th><th>Jumlah</th><th>Naik</th><th>Kekal</th><th>Tamat</th><th>Berpindah</th><th>Tarikh</th><th></th></tr></thead>
+            <tbody id="nkSejarah"></tbody></table></div>
+          </div>
+        </section>
+
         <section id="secAudit" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Rekod Audit Aktiviti Sistem (100 Terkini)</h3>
@@ -917,5 +941,6 @@
   <script src="peperiksaan.js"></script>
   <script src="prestasi.js"></script>
   <script src="guru.js"></script>
+  <script src="naikkelas.js"></script>
 </body>
 </html>
