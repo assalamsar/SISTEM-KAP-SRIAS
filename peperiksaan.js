@@ -1,545 +1,464 @@
-/**
- * ============================================================================
- * SRIAS - FASA 5: PEPERIKSAAN, GRED DAN SLIP
- * Fail: Peperiksaan.gs  (fail skrip kelima dalam projek Apps Script)
- *
- * - Admin: sesi peperiksaan, subjek, skala gred (nama gred dan markah minimum ditetapkan sendiri).
- * - Guru dan Admin: kemasukan markah (guru hanya bagi kelas seliaan).
- * - Slip peperiksaan: Admin, guru kelas, dan ibu bapa (selepas diterbitkan dan tidak ditahan).
- * Gred dikira daripada skala; apabila sesi Dikunci atau Diterbitkan, skala disalin (snapshot)
- * supaya perubahan skala kemudian tidak mengubah slip yang telah dikeluarkan.
- * ============================================================================
- */
+/* SRIAS Fasa 5: Peperiksaan (paparan): kemasukan markah, slip A4, tetapan sesi/subjek/skala gred, keputusan anak. */
+(function () {
+  'use strict';
+  const S = window.SRIAS;
+  const api = S.api, notif = S.notif, esc = S.esc, $ = S.$, bukaModal = S.bukaModal, tutupModal = S.tutupModal, kosong = S.jadualKosong;
+  const BULAN = ['', 'Januari', 'Februari', 'Mac', 'April', 'Mei', 'Jun', 'Julai', 'Ogos', 'September', 'Oktober', 'November', 'Disember'];
+  const SKALA_AE = [
+    { Nama_Gred: 'A', Markah_Min: 80, Keterangan: 'Cemerlang', Lulus: 'Ya' }, { Nama_Gred: 'B', Markah_Min: 65, Keterangan: 'Kepujian', Lulus: 'Ya' },
+    { Nama_Gred: 'C', Markah_Min: 50, Keterangan: 'Baik', Lulus: 'Ya' }, { Nama_Gred: 'D', Markah_Min: 40, Keterangan: 'Memuaskan', Lulus: 'Ya' },
+    { Nama_Gred: 'E', Markah_Min: 0, Keterangan: 'Perlu Bimbingan', Lulus: 'Tidak' }];
+  const SKALA_MUMTAZ = [
+    { Nama_Gred: 'Mumtaz', Markah_Min: 85, Keterangan: 'Cemerlang', Lulus: 'Ya' }, { Nama_Gred: 'Jayyid Jiddan', Markah_Min: 75, Keterangan: 'Sangat Baik', Lulus: 'Ya' },
+    { Nama_Gred: 'Jayyid', Markah_Min: 65, Keterangan: 'Baik', Lulus: 'Ya' }, { Nama_Gred: 'Maqbul', Markah_Min: 50, Keterangan: 'Lulus', Lulus: 'Ya' },
+    { Nama_Gred: 'Rasib', Markah_Min: 0, Keterangan: 'Gagal', Lulus: 'Tidak' }];
+  const st = { sesi: [], kelas: [], subjek: [], skalaEdit: [], mk: null, sl: null, kep: null, jm: null };
 
-const STATUS_SESI = { BUKA: 'Buka Kemasukan', KUNCI: 'Dikunci', TERBIT: 'Diterbitkan' };
-const SKALA_LALAI = [
-  { Nama_Gred: 'A', Markah_Min: 80, Keterangan: 'Cemerlang', Lulus: 'Ya' },
-  { Nama_Gred: 'B', Markah_Min: 65, Keterangan: 'Kepujian', Lulus: 'Ya' },
-  { Nama_Gred: 'C', Markah_Min: 50, Keterangan: 'Baik', Lulus: 'Ya' },
-  { Nama_Gred: 'D', Markah_Min: 40, Keterangan: 'Memuaskan', Lulus: 'Ya' },
-  { Nama_Gred: 'E', Markah_Min: 0, Keterangan: 'Perlu Bimbingan', Lulus: 'Tidak' }
-];
-const HAD_SLIP = 80;
-const HAD_SKALA = 12;
-
-function jalankanTindakanPeperiksaan_(t, token, d) {
-  switch (t) {
-    case 'senaraiSesi':       return apiSenaraiSesi(token);
-    case 'simpanSesi':        return apiSimpanSesi(token, d);
-    case 'tukarStatusSesi':   return apiTukarStatusSesi(token, d);
-    case 'padamSesi':         return apiPadamSesi(token, d);
-    case 'senaraiSubjek':     return apiSenaraiSubjek(token);
-    case 'simpanSubjek':      return apiSimpanSubjek(token, d);
-    case 'padamSubjek':       return apiPadamSubjek(token, d);
-    case 'ambilSkala':        return apiAmbilSkala(token);
-    case 'simpanSkala':       return apiSimpanSkala(token, d);
-    case 'senaraiKelas':      return apiSenaraiKelas(token);
-    case 'ambilMarkah':       return apiAmbilMarkah(token, d);
-    case 'simpanMarkah':      return apiSimpanMarkah(token, d);
-    case 'dataSlip':          return apiDataSlip(token, d);
-    case 'jadualMarkah':      return apiJadualMarkah(token, d);
-    default:                  return undefined;
+  const dua0 = function (n) { return n === null || n === undefined || n === '' ? '-' : String(Math.round(Number(n) * 100) / 100); };
+  const dua = function (n) { return n === null || n === undefined || n === '' ? '-' : Number(n).toFixed(2); };
+  const tarikhPanjang = function (s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? parseInt(m[3], 10) + ' ' + BULAN[parseInt(m[2], 10)] + ' ' + m[1] : String(s || '-'); };
+  function logoSumber() { const i = document.querySelector('.sidebar-logo img'); return (i && i.src) || 'logo.png'; }
+  function pilihan(el, senarai, nilaiLama) {
+    el.innerHTML = senarai.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
+    if (nilaiLama && senarai.some(function (o) { return o[0] === nilaiLama; })) el.value = nilaiLama;
   }
-}
+  function gredDaripada(m, skala) { for (let i = 0; i < skala.length; i++) { if (m >= skala[i].Markah_Min - 1e-9) return skala[i]; } return skala[skala.length - 1]; }
 
-/* ===== Utiliti ===== */
-function kunciKelas_(darjah, kelas) { return normNama_(String(darjah == null ? '' : darjah) + ' ' + String(kelas == null ? '' : kelas)); }
-
-/** Pegawai (Admin atau Guru). Kelas seliaan dibaca semula daripada pangkalan data supaya perubahan Admin terus berkuat kuasa. */
-function pegawai_(token) {
-  const s = sahkanSesi_(token, ['Admin', 'Guru']);
-  const u = bacaJadual_('Pengguna').find(function (x) { return x.ID_Pengguna === s.ID_Pengguna; });
-  return { ID_Pengguna: s.ID_Pengguna, Peranan: s.Peranan, Kelas_Seliaan: u ? String(u.Kelas_Seliaan || '') : '' };
-}
-
-function kelasBoleh_(p, darjah, kelas) {
-  if (p.Peranan === 'Admin') return true;
-  const s = normNama_(p.Kelas_Seliaan);
-  return s === 'SEMUA' || (s !== '' && s === kunciKelas_(darjah, kelas));
-}
-
-function darjahTerlibat_(sesiRow, darjah) {
-  const s = normNama_(sesiRow.Darjah_Terlibat || 'SEMUA');
-  return s === 'SEMUA' || s === '' || s.split(/[,;]/).map(function (x) { return x.trim(); }).indexOf(normNama_(darjah)) > -1;
-}
-
-function bacaSkala_() {
-  const rows = bacaJadual_('Skala_Gred').map(function (r) {
-    return { Nama_Gred: String(r.Nama_Gred), Markah_Min: Number(r.Markah_Min), Keterangan: String(r.Keterangan || ''), Lulus: r.Lulus === 'Ya' ? 'Ya' : 'Tidak' };
-  }).filter(function (r) { return r.Nama_Gred !== '' && isFinite(r.Markah_Min); });
-  rows.sort(function (a, b) { return b.Markah_Min - a.Markah_Min; });
-  return rows.length ? rows : SKALA_LALAI.slice();
-}
-
-function skalaSesi_(sesiRow) {
-  if (sesiRow && sesiRow.Skala_JSON) {
-    try { const j = JSON.parse(sesiRow.Skala_JSON); if (Array.isArray(j) && j.length) { j.sort(function (a, b) { return b.Markah_Min - a.Markah_Min; }); return j; } } catch (e) { /* guna skala semasa */ }
+  /* ===================== SLIP (A4) ===================== */
+  const URUTAN_SUBJEK = ['AS', 'UPKK-AS', 'PCHI', 'UPKK-PCHI', 'AQ', 'UPKK-AQ', 'IB', 'AK', 'JW', 'UPKK-JW', 'LQ', 'UPKK-LQ', 'AD', 'UPKK-AD', 'SR', 'UPKK-SR'];
+  const JAWI_LALAI = { AS: 'عملي صلاة', PCHI: 'PCHI', AQ: 'القرآن', IB: 'عبادة', AK: 'عقيدة', JW: 'جاوي', LQ: 'لغة العربية', AD: 'أخلاق', SR: 'سيرة' };
+  function susunSubjek(senarai) {
+    const idx = function (k) { const i = URUTAN_SUBJEK.indexOf(k); return i < 0 ? 99 : i; };
+    return senarai.slice().sort(function (a, b) { return idx(a.Kod) - idx(b.Kod); });
   }
-  return bacaSkala_();
-}
-
-function gredDaripada_(markah, skala) {
-  for (let i = 0; i < skala.length; i++) { if (markah >= skala[i].Markah_Min - 1e-9) return skala[i]; }
-  return skala[skala.length - 1];
-}
-
-/** purata = peratus (markah / markah penuh x 100). Bagi markah penuh 100, sama dengan purata biasa. Subjek gred sahaja (teks) tidak dikira. */
-function penuhSesi_(sesiRow) { const n = Number(sesiRow && sesiRow.Markah_Penuh); return n > 0 ? n : 100; }
-function jumlahPurata_(peta, penuh) {
-  penuh = penuh > 0 ? penuh : 100;
-  let j = 0, n = 0;
-  Object.keys(peta).forEach(function (k) { if (typeof peta[k] === 'number') { j += peta[k]; n++; } });
-  return { jumlah: r2_(j), purata: n ? r2_(j / (n * penuh) * 100) : null, bil: n, penuh: n * penuh };
-}
-
-function parsMarkah_(m) {
-  try { const o = JSON.parse(m.Markah_Subjek_JSON || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; }
-}
-
-/** Konteks bacaan (satu kali bagi setiap permintaan). */
-function konteksPeperiksaan_() {
-  return {
-    pelajar: bacaJadual_('Pelajar').filter(function (p) { return p.Status_Pelajar === 'Aktif'; }),
-    markah: bacaJadual_('Markah_Peperiksaan'),
-    subjek: pemetaan_(bacaJadual_('Subjek_KAFA'), 'Kod_Subjek'),
-    senaraiSubjek: bacaJadual_('Subjek_KAFA'),
-    cache: {}
-  };
-}
-
-/** Ringkasan satu kelas bagi satu sesi: markah, jumlah, purata, gred dan kedudukan. */
-function ringkasKelas_(k, sesiRow, darjah, kelas) {
-  const kunci = sesiRow.ID_Sesi_Exam + '|' + kunciKelas_(darjah, kelas);
-  if (k.cache[kunci]) return k.cache[kunci];
-  const skala = skalaSesi_(sesiRow);
-  const markahPeta = {};
-  k.markah.forEach(function (m) { if (m.ID_Sesi_Exam === sesiRow.ID_Sesi_Exam) markahPeta[m.ID_Pelajar] = m; });
-  const senarai = k.pelajar.filter(function (p) { return kunciKelas_(p.Darjah, p.Kelas) === kunciKelas_(darjah, kelas); }).map(function (p) {
-    const m = markahPeta[p.ID_Pelajar];
-    const peta = m ? parsMarkah_(m) : {};
-    const jp = jumlahPurata_(peta, penuhSesi_(sesiRow));
-    const g = jp.purata === null ? null : gredDaripada_(jp.purata, skala);
-    return { ID_Pelajar: p.ID_Pelajar, No_Matrik: String(p.No_Matrik), Nama_Pelajar: p.Nama_Pelajar, Darjah: String(p.Darjah), Kelas: p.Kelas || '',
-      markah: peta, ulasan: m ? String(m.Ulasan_Guru || '') : '', ada: !!m, jumlah: jp.jumlah, purata: jp.purata, jumlahPenuh: jp.penuh,
-      gred: g ? g.Nama_Gred : '', keterangan: g ? g.Keterangan : '', lulus: g ? g.Lulus === 'Ya' : null, kedudukan: null };
-  }).sort(function (a, b) { return a.Nama_Pelajar < b.Nama_Pelajar ? -1 : 1; });
-  const ranking = senarai.filter(function (s) { return s.purata !== null; }).sort(function (a, b) { return b.purata - a.purata; });
-  ranking.forEach(function (s, i) { s.kedudukan = i > 0 && ranking[i - 1].purata === s.purata ? ranking[i - 1].kedudukan : i + 1; });
-  const hasil = { senarai: senarai, bilBerkedudukan: ranking.length, skala: skala };
-  k.cache[kunci] = hasil;
-  return hasil;
-}
-
-function bangunSlip_(k, sesiRow, pelajarRow) {
-  const kls = ringkasKelas_(k, sesiRow, pelajarRow.Darjah, pelajarRow.Kelas);
-  const s = kls.senarai.find(function (x) { return x.ID_Pelajar === pelajarRow.ID_Pelajar; });
-  if (!s || !s.ada || !Object.keys(s.markah).length) return null;
-  const urutan = k.senaraiSubjek.map(function (x) { return x.Kod_Subjek; });
-  const kod = Object.keys(s.markah).sort(function (a, b) { return urutan.indexOf(a) - urutan.indexOf(b); });
-  return {
-    ID_Pelajar: s.ID_Pelajar, Nama_Pelajar: s.Nama_Pelajar, No_Matrik: s.No_Matrik, Darjah: s.Darjah, Kelas: s.Kelas,
-    ID_Sesi: sesiRow.ID_Sesi_Exam, Peperiksaan: sesiRow.Nama_Peperiksaan, Tahun: sesiRow.Tahun,
-    Subjek: kod.map(function (c) {
-      const v = s.markah[c], penuh = penuhSesi_(sesiRow);
-      const gredSahaja = typeof v === 'string' && v !== 'TH';
-      const g = typeof v === 'number' ? gredDaripada_(v / penuh * 100, kls.skala) : (gredSahaja ? kls.skala.find(function (x) { return x.Nama_Gred === v; }) : null);
-      return { Kod: c, Nama: k.subjek[c] ? k.subjek[c].Nama_Subjek : c, Jawi: k.subjek[c] ? String(k.subjek[c].Nama_Jawi || '') : '',
-        Markah: gredSahaja ? '-' : v, Gred: g ? g.Nama_Gred : (gredSahaja ? v : 'TH'), Keterangan: g ? g.Keterangan : 'Tidak Hadir', Lulus: g ? g.Lulus === 'Ya' : null };
-    }),
-    MarkahPenuh: penuhSesi_(sesiRow), JumlahPenuh: s.jumlahPenuh, Guru_Kelas: guruKelas_(pelajarRow.Darjah, pelajarRow.Kelas),
-    Jumlah: s.jumlah, Purata: s.purata, Gred: s.gred, Keterangan: s.keterangan, Lulus: s.lulus, Kedudukan: s.kedudukan, JumlahPelajar: kls.bilBerkedudukan,
-    Ulasan: s.ulasan, Skala: kls.skala
-  };
-}
-
-/** Isi skala gred lalai jika helaian kosong. */
-function semaiSkala_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Skala_Gred');
-  if (sheet && sheet.getLastRow() < 2) {
-    tambahBanyakBaris_(sheet, SKALA_LALAI.map(function (b, i) { return { ID_Gred: 'GRD-' + pad_(i + 1, 2), Nama_Gred: b.Nama_Gred, Markah_Min: b.Markah_Min, Keterangan: b.Keterangan, Lulus: b.Lulus }; }));
+  /* Slip Keputusan: format "Rekod Prestasi Pelajar" (Jawi, A4) */
+  function htmlSlip(s, sekolah, status, tarikhCetak) {
+    const sementara = status !== 'Diterbitkan';
+    const sub = susunSubjek(s.Subjek), n = sub.length, per = Math.max(1, Math.ceil(n / 3));
+    const kump = [['تندا تاڠن ݢورو کلس', 'Guru Kelas'], ['تندا تاڠن ݢورو بسر', 'Guru Besar'], ['تندا تاڠن وارث', 'Waris']];
+    const baris = sub.map(function (x, i) {
+      const g = Math.floor(i / per);
+      const tt = i % per === 0 ? '<td class="tt" rowspan="' + Math.min(per, n - i) + '"><div class="tt-label" lang="ar">' + kump[Math.min(g, 2)][0] + ' :</div><div class="tt-kecil">' + kump[Math.min(g, 2)][1] + '</div></td>' : '';
+      return '<tr>' + tt + '<td class="c gred">' + esc(x.Gred) + '</td><td class="c">' + esc(x.Markah) + '</td><td class="subjek" lang="ar">' + esc(x.Jawi || JAWI_LALAI[x.Kod] || x.Nama) + '</td></tr>';
+    }).join('');
+    const peratus = s.Purata === null || s.Purata === undefined ? '-' : Math.round(s.Purata);
+    return '<div class="halaman-a4 slip-rasmi">' + (sementara ? '<div class="cap-sementara">SEMENTARA</div>' : '') +
+      '<div class="kepala-rasmi"><img class="rs-logo" src="' + esc(logoSumber()) + '" alt="Logo"><div class="kepala-teks"><div class="jawi-tajuk" lang="ar" dir="rtl">سكولة رندة إسلام السلام</div><div class="nama-latin">Sekolah Rendah Islam As-Salam</div><div class="alamat-latin">Kampung Padang Lalang, 14120 Simpang Ampat<br>Seberang Perai Selatan, Pulau Pinang</div></div></div><hr class="garis-kepala">' +
+      '<h3 class="tajuk-jawi" lang="ar" dir="rtl">ريكود ڤريستاسي ڤلاجر ' + esc(s.Tahun) + '</h3>' +
+      '<div class="maklumat-jawi" dir="rtl" lang="ar"><div><span>نام مورید :</span> <b>' + esc(s.Nama_Pelajar) + '</b></div><div><span>کلس :</span> <b>' + esc(s.Darjah) + ' ' + esc(s.Kelas) + '</b></div>' +
+      '<div><span>نام ݢورو :</span> <b>' + esc(s.Guru_Kelas || '-') + '</b></div><div><span>ڤريكساءن :</span> <b>' + esc(s.Peperiksaan) + '</b></div></div>' +
+      '<table class="jadual-slip" dir="rtl" lang="ar"><thead><tr><th>سوبجيک</th><th>مرکه سوبجيک (' + esc(s.MarkahPenuh) + ')</th><th>ݢريد</th><th>تندا تاڠن</th></tr></thead><tbody>' + baris + '</tbody></table>' +
+      '<div class="ringkas-jawi" dir="rtl" lang="ar"><div><span>جوملة مرکه</span><i>:</i><b dir="ltr">' + (s.JumlahPenuh ? dua0(s.Jumlah) + ' / ' + dua0(s.JumlahPenuh) : '-') + '</b></div>' +
+      '<div><span>ڤراتوس</span><i>:</i><b dir="ltr">' + peratus + ' %</b></div><div><span>ݢريد</span><i>:</i><b dir="ltr">' + esc(s.Gred || '-') + '</b></div>' +
+      '<div><span>کدودوقن</span><i>:</i><b dir="ltr">' + (s.Kedudukan ? esc(s.Kedudukan) + ' / ' + esc(s.JumlahPelajar) : '-') + '</b></div></div>' +
+      (s.Ulasan ? '<div class="ulasan-slip"><b>Ulasan guru:</b> ' + esc(s.Ulasan) + '</div>' : '') +
+      '<div class="skala-slip">Skala gred: ' + s.Skala.map(function (g) { return esc(g.Nama_Gred) + ' (' + g.Markah_Min + '% ke atas)'; }).join(' | ') + '. Dicetak ' + esc(tarikhPanjang(tarikhCetak)) + '.</div></div>';
   }
-}
-
-/* ===== SKALA GRED ===== */
-function apiAmbilSkala(token) {
-  pegawai_(token);
-  return { ok: true, data: bacaSkala_() };
-}
-
-function apiSimpanSkala(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
-  try {
-    const sesi = sahkanSesi_(token, ['Admin']);
-    const masuk = Array.isArray(d.data) ? d.data : [];
-    if (!masuk.length || masuk.length > HAD_SKALA) return { ok: false, mesej: 'Skala mesti mempunyai 1 hingga ' + HAD_SKALA + ' gred.' };
-    const nama = {}, min = {}, baris = [];
-    for (let i = 0; i < masuk.length; i++) {
-      const n = String(masuk[i].Nama_Gred || '').trim().substring(0, 25), m = Number(masuk[i].Markah_Min);
-      if (!n) return { ok: false, mesej: 'Baris ' + (i + 1) + ': nama gred diperlukan.' };
-      if (!isFinite(m) || m < 0 || m > 100) return { ok: false, mesej: 'Baris ' + (i + 1) + ': markah minimum mestilah antara 0 dan 100.' };
-      if (nama[n.toLowerCase()]) return { ok: false, mesej: 'Nama gred "' + n + '" digunakan lebih daripada sekali.' };
-      if (min[m]) return { ok: false, mesej: 'Markah minimum ' + m + ' digunakan lebih daripada sekali.' };
-      nama[n.toLowerCase()] = true; min[m] = true;
-      baris.push({ Nama_Gred: n, Markah_Min: r2_(m), Keterangan: String(masuk[i].Keterangan || '').trim().substring(0, 40), Lulus: masuk[i].Lulus === 'Ya' || masuk[i].Lulus === true ? 'Ya' : 'Tidak' });
-    }
-    if (!min[0]) return { ok: false, mesej: 'Mesti ada satu gred dengan markah minimum 0 supaya semua markah mempunyai gred.' };
-    baris.sort(function (a, b) { return b.Markah_Min - a.Markah_Min; });
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Skala_Gred');
-    const akhir = sheet.getLastRow();
-    if (akhir > 1) sheet.getRange(2, 1, akhir - 1, sheet.getLastColumn()).clearContent();
-    tambahBanyakBaris_(sheet, baris.map(function (b, i) { return { ID_Gred: 'GRD-' + pad_(i + 1, 2), Nama_Gred: b.Nama_Gred, Markah_Min: b.Markah_Min, Keterangan: b.Keterangan, Lulus: b.Lulus }; }));
-    catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Kemaskini Skala Gred', '-', baris.map(function (b) { return b.Nama_Gred + '>=' + b.Markah_Min; }).join(', ').substring(0, 200));
-    return { ok: true, mesej: 'Skala gred disimpan. Sesi yang telah Dikunci atau Diterbitkan kekal menggunakan skala asalnya.' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/* ===== SESI PEPERIKSAAN ===== */
-function apiSenaraiSesi(token) {
-  pegawai_(token);
-  const bil = {};
-  bacaJadual_('Markah_Peperiksaan').forEach(function (m) { bil[m.ID_Sesi_Exam] = (bil[m.ID_Sesi_Exam] || 0) + 1; });
-  return { ok: true, data: bacaJadual_('Sesi_Peperiksaan').map(function (s) {
-    return { ID_Sesi_Exam: s.ID_Sesi_Exam, Tahun: s.Tahun, Nama_Peperiksaan: s.Nama_Peperiksaan, Darjah_Terlibat: String(s.Darjah_Terlibat || 'SEMUA'),
-      Tarikh_Mula: teksTarikh_(s.Tarikh_Mula), Tarikh_Tamat: teksTarikh_(s.Tarikh_Tamat), Status_Kunci: s.Status_Kunci || STATUS_SESI.BUKA, Markah_Penuh: penuhSesi_(s), Ada_Skala: !!s.Skala_JSON, Bil_Markah: bil[s.ID_Sesi_Exam] || 0 };
-  }) };
-}
-
-function apiSimpanSesi(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    const sesi = sahkanSesi_(token, ['Admin']);
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Sesi_Peperiksaan');
-    const senarai = bacaJadual_('Sesi_Peperiksaan');
-    const nama = normNama_(d.Nama_Peperiksaan), tahun = parseInt(d.Tahun, 10);
-    let darjah = normNama_(d.Darjah_Terlibat || 'SEMUA');
-    if (darjah !== 'SEMUA') darjah = darjah.split(/[,;]/).map(function (x) { return x.trim(); }).filter(Boolean).join(', ') || 'SEMUA';
-    const penuh = Number(d.Markah_Penuh || 100);
-    if (!(penuh >= 1 && penuh <= 100)) return { ok: false, mesej: 'Markah penuh mestilah antara 1 hingga 100.' };
-    const mula = String(d.Tarikh_Mula || ''), tamat = String(d.Tarikh_Tamat || '');
-    if (nama.length < 3) return { ok: false, mesej: 'Nama peperiksaan adalah wajib.' };
-    if (!(tahun >= 2000 && tahun <= 2100)) return { ok: false, mesej: 'Tahun tidak sah.' };
-    if ((mula && !tarikhSah_(mula)) || (tamat && !tarikhSah_(tamat))) return { ok: false, mesej: 'Tarikh tidak sah.' };
-    if (d.ID_Sesi_Exam) {
-      const r = senarai.find(function (x) { return x.ID_Sesi_Exam === d.ID_Sesi_Exam; });
-      if (!r) return { ok: false, mesej: 'Sesi tidak ditemui.' };
-      tulisMedan_(sheet, r._rowIndex, { Tahun: tahun, Nama_Peperiksaan: nama, Darjah_Terlibat: darjah, Tarikh_Mula: mula, Tarikh_Tamat: tamat, Markah_Penuh: penuh });
-      catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Kemaskini Sesi', r.ID_Sesi_Exam, nama);
-      return { ok: true, mesej: 'Sesi peperiksaan dikemaskini.' };
-    }
-    const id = 'EXM-' + pad_(nomborBerikut_(senarai, 'ID_Sesi_Exam', 'EXM-'), 3);
-    tambahBaris_(sheet, { ID_Sesi_Exam: id, Tahun: tahun, Nama_Peperiksaan: nama, Darjah_Terlibat: darjah, Tarikh_Mula: mula, Tarikh_Tamat: tamat, Status_Kunci: STATUS_SESI.BUKA, Skala_JSON: '', Markah_Penuh: penuh });
-    catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Tambah Sesi', id, nama);
-    return { ok: true, mesej: 'Sesi ' + id + ' ditambah dan dibuka untuk kemasukan markah.' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function apiTukarStatusSesi(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    const sesi = sahkanSesi_(token, ['Admin']);
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Sesi_Peperiksaan');
-    const r = bacaJadual_('Sesi_Peperiksaan').find(function (x) { return x.ID_Sesi_Exam === d.id; });
-    if (!r) return { ok: false, mesej: 'Sesi tidak ditemui.' };
-    if ([STATUS_SESI.BUKA, STATUS_SESI.KUNCI, STATUS_SESI.TERBIT].indexOf(d.status) === -1) return { ok: false, mesej: 'Status tidak sah.' };
-    if (d.status === STATUS_SESI.TERBIT) {
-      const ada = bacaJadual_('Markah_Peperiksaan').some(function (m) { return m.ID_Sesi_Exam === r.ID_Sesi_Exam; });
-      if (!ada) return { ok: false, mesej: 'Tiada markah dimasukkan lagi bagi sesi ini, jadi tidak boleh diterbitkan.' };
-    }
-    // Skala disalin apabila Dikunci atau Diterbitkan; dikosongkan apabila dibuka semula
-    const skalaJSON = d.status === STATUS_SESI.BUKA ? '' : (r.Skala_JSON || JSON.stringify(bacaSkala_()));
-    tulisMedan_(sheet, r._rowIndex, { Status_Kunci: d.status, Skala_JSON: skalaJSON });
-    catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Tukar Status Sesi', r.ID_Sesi_Exam, r.Status_Kunci + ' > ' + d.status);
-    return { ok: true, mesej: 'Status sesi ' + r.ID_Sesi_Exam + ' ditukar kepada ' + d.status + '.' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function apiPadamSesi(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(25000);
-  try {
-    const sesi = sahkanSesi_(token, ['Admin']);
-    const r = bacaJadual_('Sesi_Peperiksaan').find(function (x) { return x.ID_Sesi_Exam === d.id; });
-    if (!r) return { ok: false, mesej: 'Sesi tidak ditemui.' };
-    if (r.Status_Kunci === STATUS_SESI.TERBIT) return { ok: false, mesej: 'Sesi yang telah Diterbitkan tidak boleh dipadam. Tukar status kepada Dikunci dahulu jika benar-benar perlu.' };
-    const bilMarkah = padamBarisMedan_('Markah_Peperiksaan', 'ID_Sesi_Exam', [r.ID_Sesi_Exam]);
-    padamBarisMedan_('Sesi_Peperiksaan', 'ID_Sesi_Exam', [r.ID_Sesi_Exam]);
-    catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Padam Sesi', r.ID_Sesi_Exam, r.Nama_Peperiksaan + ' (' + bilMarkah + ' rekod markah)');
-    return { ok: true, mesej: 'Sesi dan ' + bilMarkah + ' rekod markah dipadam.' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/* ===== SUBJEK ===== */
-function apiSenaraiSubjek(token) {
-  pegawai_(token);
-  return { ok: true, data: bacaJadual_('Subjek_KAFA').map(function (s) { return { Kod_Subjek: s.Kod_Subjek, Nama_Subjek: s.Nama_Subjek, Kategori: s.Kategori, Status: s.Status, Nama_Jawi: String(s.Nama_Jawi || ''), Jenis_Nilai: s.Jenis_Nilai === 'Gred' ? 'Gred' : 'Markah' }; }) };
-}
-
-function apiSimpanSubjek(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    const sesi = sahkanSesi_(token, ['Admin']);
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Subjek_KAFA');
-    const senarai = bacaJadual_('Subjek_KAFA');
-    const kod = normNama_(d.Kod_Subjek).replace(/\s+/g, '-'), nama = String(d.Nama_Subjek || '').trim().substring(0, 60);
-    if (!/^[A-Z0-9-]{2,12}$/.test(kod)) return { ok: false, mesej: 'Kod subjek 2 hingga 12 aksara (huruf besar, nombor, sengkang).' };
-    if (nama.length < 3) return { ok: false, mesej: 'Nama subjek adalah wajib.' };
-    const jawi = String(d.Nama_Jawi || '').replace(/[\u0000-\u001f]/g, ' ').trim().substring(0, 40), jenisNilai = d.Jenis_Nilai === 'Gred' ? 'Gred' : 'Markah';
-    const kategori = d.Kategori === 'UPKK' ? 'UPKK' : 'Dalaman', status = d.Status === 'Tidak Aktif' ? 'Tidak Aktif' : 'Aktif';
-    const sedia = senarai.find(function (s) { return s.Kod_Subjek === kod; });
-    if (d.baharu) {
-      if (sedia) return { ok: false, mesej: 'Kod subjek ini sudah wujud.' };
-      tambahBaris_(sheet, { Kod_Subjek: kod, Nama_Subjek: nama, Kategori: kategori, Status: status, Nama_Jawi: jawi, Jenis_Nilai: jenisNilai });
-      catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Tambah Subjek', kod, nama);
-      return { ok: true, mesej: 'Subjek ditambah.' };
-    }
-    if (!sedia) return { ok: false, mesej: 'Subjek tidak ditemui.' };
-    tulisMedan_(sheet, sedia._rowIndex, { Nama_Subjek: nama, Kategori: kategori, Status: status, Nama_Jawi: jawi, Jenis_Nilai: jenisNilai });
-    catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Kemaskini Subjek', kod, nama);
-    return { ok: true, mesej: 'Subjek dikemaskini.' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-function apiPadamSubjek(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(15000);
-  try {
-    const sesi = sahkanSesi_(token, ['Admin']);
-    const kod = String(d.kod || '');
-    const digunakan = bacaJadual_('Markah_Peperiksaan').some(function (m) { return Object.prototype.hasOwnProperty.call(parsMarkah_(m), kod); });
-    if (digunakan) return { ok: false, mesej: 'Subjek ini telah digunakan dalam rekod markah. Tukar statusnya kepada Tidak Aktif sebagai ganti.' };
-    const n = padamBarisMedan_('Subjek_KAFA', 'Kod_Subjek', [kod]);
-    if (!n) return { ok: false, mesej: 'Subjek tidak ditemui.' };
-    catatAudit_(sesi.ID_Pengguna, sesi.Peranan, 'Peperiksaan', 'Padam Subjek', kod, '');
-    return { ok: true, mesej: 'Subjek dipadam.' };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/* ===== KELAS & MARKAH ===== */
-function apiSenaraiKelas(token) {
-  const p = pegawai_(token);
-  const peta = {};
-  bacaJadual_('Pelajar').forEach(function (x) {
-    if (x.Status_Pelajar !== 'Aktif') return;
-    const k = kunciKelas_(x.Darjah, x.Kelas);
-    if (!peta[k]) peta[k] = { Kunci: k, Darjah: String(x.Darjah), Kelas: x.Kelas || '', Bil: 0 };
-    peta[k].Bil++;
-  });
-  bacaJadual_('Senarai_Kelas').forEach(function (m) {
-    if (m.Status === 'Tidak Aktif') return;
-    const k = kunciKelas_(m.Darjah, m.Nama_Kelas);
-    if (!peta[k]) peta[k] = { Kunci: k, Darjah: String(m.Darjah), Kelas: m.Nama_Kelas || '', Bil: 0 };
-  });
-  const data = Object.keys(peta).sort().map(function (k) { return peta[k]; }).filter(function (k) { return kelasBoleh_(p, k.Darjah, k.Kelas); });
-  return { ok: true, data: data };
-}
-
-function muatSesiKelas_(p, d) {
-  const sesiRow = bacaJadual_('Sesi_Peperiksaan').find(function (x) { return x.ID_Sesi_Exam === d.sesi; });
-  if (!sesiRow) return { ralat: 'Sesi peperiksaan tidak ditemui.' };
-  if (!kelasBoleh_(p, d.darjah, d.kelas)) return { ralat: 'AKSES_DITOLAK: Anda hanya boleh mengurus kelas seliaan anda.' };
-  if (!darjahTerlibat_(sesiRow, d.darjah)) return { ralat: 'Darjah ini tidak terlibat dalam sesi peperiksaan tersebut.' };
-  return { sesiRow: sesiRow };
-}
-
-function subjekAktif_() {
-  return bacaJadual_('Subjek_KAFA').filter(function (s) { return s.Kategori === 'Dalaman' && s.Status === 'Aktif'; }).map(function (s) { return { Kod: s.Kod_Subjek, Nama: s.Nama_Subjek, Jenis: s.Jenis_Nilai === 'Gred' ? 'Gred' : 'Markah' }; });
-}
-
-function apiAmbilMarkah(token, d) {
-  const p = pegawai_(token);
-  const x = muatSesiKelas_(p, d);
-  if (x.ralat) return { ok: false, mesej: x.ralat };
-  const k = konteksPeperiksaan_();
-  const kls = ringkasKelas_(k, x.sesiRow, d.darjah, d.kelas);
-  return {
-    ok: true,
-    sesi: { ID_Sesi_Exam: x.sesiRow.ID_Sesi_Exam, Nama_Peperiksaan: x.sesiRow.Nama_Peperiksaan, Tahun: x.sesiRow.Tahun, Markah_Penuh: penuhSesi_(x.sesiRow), Status_Kunci: x.sesiRow.Status_Kunci || STATUS_SESI.BUKA },
-    boleh_edit: (x.sesiRow.Status_Kunci || STATUS_SESI.BUKA) === STATUS_SESI.BUKA,
-    subjek: subjekAktif_(), skala: kls.skala, pelajar: kls.senarai
-  };
-}
-
-function apiSimpanMarkah(token, d) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(30000);
-  try {
-    const p = pegawai_(token);
-    const x = muatSesiKelas_(p, d);
-    if (x.ralat) return { ok: false, mesej: x.ralat };
-    if ((x.sesiRow.Status_Kunci || STATUS_SESI.BUKA) !== STATUS_SESI.BUKA) return { ok: false, mesej: 'Sesi ini telah Dikunci atau Diterbitkan. Minta Admin membukanya semula untuk pindaan.' };
-    const baris = Array.isArray(d.rows) ? d.rows : [];
-    if (!baris.length || baris.length > 120) return { ok: false, mesej: 'Data markah tidak sah.' };
-    const pelajar = pemetaan_(bacaJadual_('Pelajar').filter(function (s) { return s.Status_Pelajar === 'Aktif' && kunciKelas_(s.Darjah, s.Kelas) === kunciKelas_(d.darjah, d.kelas); }), 'ID_Pelajar');
-    const kodSah = {}, penuh = penuhSesi_(x.sesiRow), skalaSah = skalaSesi_(x.sesiRow).map(function (g) { return g.Nama_Gred; });
-    subjekAktif_().forEach(function (s) { kodSah[s.Kod] = s.Jenis; });
-    const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Markah_Peperiksaan');
-    const semua = bacaJadual_('Markah_Peperiksaan');
-    const sedia = {};
-    semua.forEach(function (m) { if (m.ID_Sesi_Exam === x.sesiRow.ID_Sesi_Exam) sedia[m.ID_Pelajar] = m; });
-    const headers = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-    let seq = nomborBerikut_(semua, 'ID_Markah', 'MRK-');
-    const baharu = [];
-    let kemas = 0;
-    for (let i = 0; i < baris.length; i++) {
-      const rw = baris[i], ps = pelajar[rw.ID_Pelajar];
-      if (!ps) return { ok: false, mesej: 'Pelajar ' + String(rw.ID_Pelajar).substring(0, 20) + ' bukan dalam kelas ini.' };
-      const peta = {};
-      const m = rw.markah && typeof rw.markah === 'object' ? rw.markah : {};
-      const kunci = Object.keys(m);
-      for (let j = 0; j < kunci.length; j++) {
-        const kod = kunci[j], v = m[kod];
-        if (!kodSah[kod]) return { ok: false, mesej: 'Subjek ' + String(kod).substring(0, 15) + ' tidak aktif atau tidak wujud.' };
-        if (v === '' || v === null || v === undefined) continue;
-        if (String(v).trim().toUpperCase() === 'TH') { peta[kod] = 'TH'; continue; }
-        if (kodSah[kod] === 'Gred') {
-          const gg = String(v).trim();
-          if (skalaSah.indexOf(gg) === -1) return { ok: false, mesej: 'Gred bagi ' + ps.Nama_Pelajar + ' (' + kod + ') mestilah salah satu: ' + skalaSah.join(', ') + ' atau TH.' };
-          peta[kod] = gg; continue;
-        }
-        const n = Number(v);
-        if (!isFinite(n) || n < 0 || n > penuh) return { ok: false, mesej: 'Markah bagi ' + ps.Nama_Pelajar + ' (' + kod + ') mestilah antara 0 hingga ' + penuh + ' atau TH (tidak hadir).' };
-        peta[kod] = r2_(n);
-      }
-      const ulasan = String(rw.ulasan || '').replace(/[\u0000-\u001f]/g, ' ').trim().substring(0, 200);
-      const jp = jumlahPurata_(peta, penuh);
-      const ex = sedia[rw.ID_Pelajar];
-      if (!ex && !Object.keys(peta).length && !ulasan) continue;
-      const obj = { ID_Markah: ex ? ex.ID_Markah : 'MRK-' + pad_(seq++, 6), ID_Sesi_Exam: x.sesiRow.ID_Sesi_Exam, ID_Pelajar: rw.ID_Pelajar, Darjah: String(ps.Darjah), Kelas: ps.Kelas || '',
-        Markah_Subjek_JSON: JSON.stringify(peta), Jumlah_Markah: jp.jumlah, Purata: jp.purata === null ? '' : jp.purata, Kedudukan_Kelas: '', Ulasan_Guru: ulasan, Dikemaskini_Oleh: p.ID_Pengguna };
-      if (ex) { sheet.getRange(ex._rowIndex, 1, 1, headers.length).setValues([selamatBaris_(headers.map(function (h) { return obj[h] === undefined ? '' : obj[h]; }))]); kemas++; }   // lindungi Ulasan_Guru daripada suntikan formula
-      else baharu.push(obj);
-    }
-    tambahBanyakBaris_(sheet, baharu);
-    catatAudit_(p.ID_Pengguna, p.Peranan, 'Peperiksaan', 'Simpan Markah', x.sesiRow.ID_Sesi_Exam, kunciKelas_(d.darjah, d.kelas) + ': ' + (baharu.length + kemas) + ' pelajar');
-    const k = konteksPeperiksaan_();
-    const kls = ringkasKelas_(k, x.sesiRow, d.darjah, d.kelas);
-    return { ok: true, mesej: 'Markah disimpan (' + (baharu.length + kemas) + ' pelajar).', pelajar: kls.senarai };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/* ===== SLIP ===== */
-function apiDataSlip(token, d) {
-  const s = sahkanSesi_(token, []);
-  const ids = (Array.isArray(d.ids) ? d.ids : []).map(String);
-  if (!ids.length || ids.length > HAD_SLIP) return { ok: false, mesej: 'Pilih 1 hingga ' + HAD_SLIP + ' pelajar.' };
-  const sesiRow = bacaJadual_('Sesi_Peperiksaan').find(function (x) { return x.ID_Sesi_Exam === d.sesi; });
-  if (!sesiRow) return { ok: false, mesej: 'Sesi peperiksaan tidak ditemui.' };
-  let pegawai = null;
-  if (s.Peranan === 'Admin' || s.Peranan === 'Guru') pegawai = pegawai_(token);
-  const k = konteksPeperiksaan_();
-  const semuaPelajar = pemetaan_(bacaJadual_('Pelajar'), 'ID_Pelajar');
-  const cfg = konfigTahanan_(), tunggak = tunggakanPelajar_();
-  const slip = [], tiada = [];
-  for (let i = 0; i < ids.length; i++) {
-    const ps = semuaPelajar[ids[i]];
-    if (!ps) return { ok: false, mesej: 'Pelajar tidak ditemui.' };
-    if (pegawai) {
-      if (!kelasBoleh_(pegawai, ps.Darjah, ps.Kelas)) return { ok: false, mesej: 'AKSES_DITOLAK: Anda hanya boleh mencetak slip bagi kelas seliaan anda.' };
-    } else {
-      if (ps.ID_IbuBapa !== s.ID_Pengguna) return { ok: false, mesej: 'AKSES_DITOLAK: Slip ini bukan untuk anak anda.' };
-      if ((sesiRow.Status_Kunci || '') !== STATUS_SESI.TERBIT) return { ok: false, mesej: 'Keputusan belum diterbitkan.' };
-      const th = statusTahanan_(ps, cfg, tunggak);
-      if (th.ditahan) return { ok: false, mesej: th.sebab };
-    }
-    const b = bangunSlip_(k, sesiRow, ps);
-    if (b) slip.push(b); else tiada.push(ps.Nama_Pelajar);
-  }
-  if (!slip.length) return { ok: false, mesej: 'Tiada markah untuk dicetak bagi pelajar yang dipilih.' };
-  return { ok: true, slip: slip, tiadaMarkah: tiada, sekolah: { nama: tetapanBaca_('NAMA_SEKOLAH', APP_CONFIG.NAMA_SEKOLAH), alamat: tetapanBaca_('ALAMAT_SEKOLAH', '') },
-    status: sesiRow.Status_Kunci || STATUS_SESI.BUKA, tarikhCetak: tarikhHariIni_() };
-}
-
-/* ===== JADUAL MARKAH KESELURUHAN (MENGIKUT DARJAH) =====
- * Semua markah pelajar bagi satu darjah dalam satu sesi, dipecahkan mengikut kelas, dengan:
- *  - kedudukan dalam kelas  (x / bilangan pelajar berkedudukan dalam kelas)
- *  - kedudukan dalam darjah (x / bilangan pelajar berkedudukan dalam darjah, semua kelas)
- * Pelajar berkedudukan = pelajar aktif yang mempunyai sekurang-kurangnya satu markah nombor.
- * Markah sama menerima kedudukan yang sama (contoh 1, 2, 2, 4), seperti slip peperiksaan.
- * Admin: semua kelas dalam darjah. Guru: hanya kelas seliaan (kedudukan darjah tetap dikira daripada semua kelas).
- */
-function apiJadualMarkah(token, d) {
-  const p = pegawai_(token);
-  d = d || {};
-  const darjah = normNama_(d.darjah);
-  if (!darjah) return { ok: false, mesej: 'Pilih darjah.' };
-  const sesiRow = bacaJadual_('Sesi_Peperiksaan').find(function (x) { return x.ID_Sesi_Exam === d.sesi; });
-  if (!sesiRow) return { ok: false, mesej: 'Sesi peperiksaan tidak ditemui.' };
-  if (!darjahTerlibat_(sesiRow, darjah)) return { ok: false, mesej: 'Darjah ' + darjah + ' tidak terlibat dalam sesi peperiksaan ini.' };
-  const k = konteksPeperiksaan_();
-  const namaKelas = {};
-  k.pelajar.forEach(function (x) { if (normNama_(x.Darjah) === darjah) namaKelas[normNama_(x.Kelas)] = x.Kelas || ''; });
-  const semuaKelas = Object.keys(namaKelas).sort();
-  const dibenar = semuaKelas.filter(function (n) { return kelasBoleh_(p, darjah, namaKelas[n]); });
-  if (!semuaKelas.length) return { ok: false, mesej: 'Tiada pelajar aktif dalam Darjah ' + darjah + '.' };
-  if (!dibenar.length) return { ok: false, mesej: 'AKSES_DITOLAK: Anda hanya boleh melihat markah kelas seliaan anda.' };
-  if (d.kelas && dibenar.indexOf(normNama_(d.kelas)) === -1) return { ok: false, mesej: 'AKSES_DITOLAK: Anda hanya boleh melihat markah kelas seliaan anda.' };
-
-  // Ringkasan setiap kelas (kedudukan kelas dikira dalam ringkasKelas_)
-  const kelasData = semuaKelas.map(function (n) { return { n: n, nama: namaKelas[n], r: ringkasKelas_(k, sesiRow, darjah, namaKelas[n]) }; });
-  // Kedudukan darjah: gabung semua kelas
-  const semua = [];
-  kelasData.forEach(function (kd) { kd.r.senarai.forEach(function (s) { semua.push(s); }); });
-  const rankD = semua.filter(function (s) { return s.purata !== null; }).sort(function (a, b) { return b.purata - a.purata; });
-  const kedD = {};
-  rankD.forEach(function (s, i) { kedD[s.ID_Pelajar] = i > 0 && rankD[i - 1].purata === s.purata ? kedD[rankD[i - 1].ID_Pelajar] : i + 1; });
-
-  // Subjek: subjek dalaman aktif, ditambah kod lain yang ada dalam markah sesi ini
-  const subjek = subjekAktif_();
-  const adaKod = {};
-  subjek.forEach(function (x) { adaKod[x.Kod] = true; });
-  semua.forEach(function (s) {
-    Object.keys(s.markah).forEach(function (c) {
-      if (adaKod[c]) return;
-      adaKod[c] = true;
-      subjek.push({ Kod: c, Nama: k.subjek[c] ? k.subjek[c].Nama_Subjek : c, Jenis: k.subjek[c] && k.subjek[c].Jenis_Nilai === 'Gred' ? 'Gred' : 'Markah' });
+  function cetakSlip(sesi, ids) {
+    api('dataSlip', { sesi: sesi, ids: ids }).then(function (r) {
+      if (!r.ok) return notif(r.mesej, 'ralat', 8000);
+      if (r.tiadaMarkah.length) notif('Tiada markah bagi: ' + r.tiadaMarkah.slice(0, 4).join(', ') + (r.tiadaMarkah.length > 4 ? ' ...' : '') + '. Slip dilangkau.', 'ralat', 7000);
+      S.cetak(r.slip.map(function (s) { return htmlSlip(s, r.sekolah, r.status, r.tarikhCetak); }).join(''), 'Slip Peperiksaan (' + r.slip.length + ')');
     });
-  });
+  }
 
-  const skala = skalaSesi_(sesiRow);
-  const statistik = function (senarai) {
-    const ada = senarai.filter(function (s) { return s.purata !== null; });
-    const lulus = ada.filter(function (s) { return s.lulus === true; }).length;
-    const gred = {};
-    skala.forEach(function (g) { gred[g.Nama_Gred] = 0; });
-    ada.forEach(function (s) { if (gred[s.gred] !== undefined) gred[s.gred]++; });
-    return { bilPelajar: senarai.length, bilBerkedudukan: ada.length, lulus: lulus,
-      purata: ada.length ? r2_(ada.reduce(function (j, s) { return j + s.purata; }, 0) / ada.length) : null,
-      tertinggi: ada.length ? ada.reduce(function (m, s) { return Math.max(m, s.purata); }, -1) : null, gred: gred };
-  };
-  const baris = function (s) {
-    return { ID_Pelajar: s.ID_Pelajar, No_Matrik: s.No_Matrik, Nama_Pelajar: s.Nama_Pelajar, Kelas: s.Kelas, markah: s.markah,
-      jumlah: s.jumlah, jumlahPenuh: s.jumlahPenuh, purata: s.purata, gred: s.gred, lulus: s.lulus,
-      kedudukanKelas: s.kedudukan, kedudukanDarjah: s.purata === null ? null : kedD[s.ID_Pelajar] };
-  };
-  const pilih = d.kelas ? [normNama_(d.kelas)] : dibenar;
-  const kelas = kelasData.filter(function (kd) { return pilih.indexOf(kd.n) > -1; }).map(function (kd) {
-    return { Kunci: kunciKelas_(darjah, kd.nama), Kelas: kd.nama, Guru_Kelas: guruKelas_(darjah, kd.nama),
-      statistik: statistik(kd.r.senarai), pelajar: kd.r.senarai.map(baris) };
+  /* ===================== PILIHAN SESI DAN KELAS ===================== */
+  function muatPilihan(selSesi, selKelas, sesudah) {
+    Promise.all([api('senaraiSesi', {}, true), api('senaraiKelas', {}, true)]).then(function (h) {
+      if (!h[0].ok || !h[1].ok) return notif((h[0].mesej || h[1].mesej), 'ralat');
+      st.sesi = h[0].data; st.kelas = h[1].data;
+      pilihan($(selSesi), st.sesi.map(function (s) { return [s.ID_Sesi_Exam, s.Nama_Peperiksaan + ' ' + s.Tahun + ' (' + s.Status_Kunci + ')']; }), $(selSesi).value);
+      pilihan($(selKelas), st.kelas.map(function (k) { return [k.Kunci, 'Tahun ' + k.Kunci + ' (' + k.Bil + ' pelajar)']; }), $(selKelas).value);
+      if (!st.sesi.length) notif('Belum ada sesi peperiksaan. Admin perlu menambahnya di Tetapan Peperiksaan.', 'ralat', 6000);
+      else if (!st.kelas.length) notif('Tiada kelas untuk anda. Admin perlu menetapkan Kelas Seliaan anda.', 'ralat', 6000);
+      if (sesudah) sesudah();
+    });
+  }
+  function kelasDipilih(sel) { return st.kelas.find(function (k) { return k.Kunci === $(sel).value; }); }
+
+  /* ===================== KEMASUKAN MARKAH ===================== */
+  function muatMarkahHalaman() { muatPilihan('mkSesi', 'mkKelas'); }
+  function muatMarkah() {
+    const k = kelasDipilih('mkKelas');
+    if (!$('mkSesi').value || !k) return notif('Pilih peperiksaan dan kelas.', 'ralat');
+    api('ambilMarkah', { sesi: $('mkSesi').value, darjah: k.Darjah, kelas: k.Kelas }).then(function (r) {
+      if (!r.ok) return notif(r.mesej, 'ralat', 8000);
+      st.mk = r;
+      const info = $('mkInfo'); info.style.display = 'block';
+      info.innerHTML = '<b>' + esc(r.sesi.Nama_Peperiksaan) + ' ' + esc(r.sesi.Tahun) + '</b> | Markah penuh setiap subjek: <b>' + esc(r.sesi.Markah_Penuh) + '</b> | Status: <b>' + esc(r.sesi.Status_Kunci) + '</b> | ' + r.pelajar.length + ' pelajar' +
+        (r.boleh_edit ? '<br>Taip markah 0 hingga ' + esc(r.sesi.Markah_Penuh) + ' (subjek bertanda <b>Gred</b> pilih gred), atau <b>TH</b> jika tidak hadir. Biarkan kosong jika belum ada. Tekan Enter untuk turun ke pelajar seterusnya. Jangan lupa tekan Simpan.' : '<br><b>Hanya baca:</b> sesi ini telah Dikunci atau Diterbitkan. Minta Admin membukanya semula jika perlu pindaan.');
+      $('mkHead').innerHTML = '<tr><th>Bil</th><th class="kol-nama">Nama Pelajar</th>' + r.subjek.map(function (s) { return '<th title="' + esc(s.Nama) + '">' + esc(s.Kod) + (s.Jenis === 'Gred' ? '<br><small>Gred</small>' : '') + '</th>'; }).join('') + '<th>Jumlah</th><th>Peratus</th><th>Gred</th><th>Kedudukan</th><th>Ulasan Guru</th></tr>';
+      $('mkBody').innerHTML = r.pelajar.map(function (p, i) {
+        return '<tr data-id="' + esc(p.ID_Pelajar) + '"><td>' + (i + 1) + '</td><td class="kol-nama"><b>' + esc(p.Nama_Pelajar) + '</b></td>' +
+          r.subjek.map(function (s) { const v = p.markah[s.Kod];
+            if (s.Jenis === 'Gred') return '<td><select class="form-control in-markah in-gred" data-kod="' + esc(s.Kod) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="' + esc(s.Nama) + ' ' + esc(p.Nama_Pelajar) + '"><option value=""></option>' + r.skala.map(function (g) { return '<option' + (v === g.Nama_Gred ? ' selected' : '') + '>' + esc(g.Nama_Gred) + '</option>'; }).join('') + '<option' + (v === 'TH' ? ' selected' : '') + '>TH</option></select></td>';
+            return '<td><input class="form-control in-markah" data-kod="' + esc(s.Kod) + '" inputmode="decimal" maxlength="6" value="' + esc(v === undefined ? '' : v) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="' + esc(s.Nama) + ' ' + esc(p.Nama_Pelajar) + '"></td>'; }).join('') +
+          '<td class="c-jumlah"></td><td class="c-purata"></td><td class="c-gred"></td><td class="c-kedudukan"></td><td><input class="form-control in-ulasan" maxlength="200" value="' + esc(p.ulasan) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="Ulasan ' + esc(p.Nama_Pelajar) + '"></td></tr>';
+      }).join('') || kosong(r.subjek.length + 7, 'Tiada pelajar dalam kelas ini.');
+      if (!r.subjek.length) notif('Tiada subjek aktif. Admin perlu menambah subjek di Tetapan Peperiksaan.', 'ralat', 7000);
+      $('btnSimpanMarkah').disabled = !r.boleh_edit || !r.pelajar.length;
+      kiraSemua();
+    });
+  }
+  function bacaBaris(tr) {
+    const markah = {}; let sah = true; const penuh = st.mk && st.mk.sesi ? st.mk.sesi.Markah_Penuh : 100;
+    tr.querySelectorAll('.in-markah').forEach(function (inp) {
+      const v = inp.value.trim().replace(',', '.');
+      inp.classList.remove('ralat');
+      if (v === '') return;
+      if (v.toUpperCase() === 'TH') { markah[inp.getAttribute('data-kod')] = 'TH'; return; }
+      if (inp.classList.contains('in-gred')) { markah[inp.getAttribute('data-kod')] = v; return; }
+      const n = Number(v);
+      if (!isFinite(n) || n < 0 || n > penuh) { inp.classList.add('ralat'); sah = false; return; }
+      markah[inp.getAttribute('data-kod')] = n;
+    });
+    return { markah: markah, sah: sah };
+  }
+  function kiraSemua() {
+    if (!st.mk) return;
+    const baris = Array.from(document.querySelectorAll('#mkBody tr[data-id]')), data = [];
+    baris.forEach(function (tr) {
+      const b = bacaBaris(tr);
+      let j = 0, n = 0;
+      Object.keys(b.markah).forEach(function (k) { if (typeof b.markah[k] === 'number') { j += b.markah[k]; n++; } });
+      const penuh = st.mk.sesi.Markah_Penuh || 100;
+      const purata = n ? j / (n * penuh) * 100 : null;
+      tr.querySelector('.c-jumlah').textContent = n ? j.toFixed(2) : '-';
+      tr.querySelector('.c-purata').textContent = purata === null ? '-' : purata.toFixed(2);
+      tr.querySelector('.c-gred').innerHTML = purata === null ? '-' : '<b>' + esc(gredDaripada(purata, st.mk.skala).Nama_Gred) + '</b>';
+      data.push({ tr: tr, purata: purata });
+    });
+    const urut = data.filter(function (d) { return d.purata !== null; }).sort(function (a, b) { return b.purata - a.purata; });
+    urut.forEach(function (d, i) { d.k = i > 0 && urut[i - 1].purata === d.purata ? urut[i - 1].k : i + 1; });
+    data.forEach(function (d) { d.tr.querySelector('.c-kedudukan').textContent = d.purata === null ? '-' : d.k; });
+  }
+  function simpanMarkah() {
+    const k = kelasDipilih('mkKelas');
+    const baris = Array.from(document.querySelectorAll('#mkBody tr[data-id]'));
+    const rows = [];
+    for (let i = 0; i < baris.length; i++) {
+      const b = bacaBaris(baris[i]);
+      if (!b.sah) return notif('Terdapat markah tidak sah (ditanda merah). Gunakan 0 hingga 100 atau TH.', 'ralat', 7000);
+      rows.push({ ID_Pelajar: baris[i].getAttribute('data-id'), markah: b.markah, ulasan: baris[i].querySelector('.in-ulasan').value });
+    }
+    api('simpanMarkah', { sesi: $('mkSesi').value, darjah: k.Darjah, kelas: k.Kelas, rows: rows }).then(function (r) {
+      notif(r.mesej, r.ok ? 'ok' : 'ralat', 7000);
+      if (r.ok) muatMarkah();
+    });
+  }
+
+  /* ===================== SLIP DAN KEPUTUSAN KELAS ===================== */
+  function muatSlipHalaman() { muatPilihan('slSesi', 'slKelas'); }
+  function muatSlip() {
+    const k = kelasDipilih('slKelas');
+    if (!$('slSesi').value || !k) return notif('Pilih peperiksaan dan kelas.', 'ralat');
+    api('ambilMarkah', { sesi: $('slSesi').value, darjah: k.Darjah, kelas: k.Kelas }).then(function (r) {
+      if (!r.ok) return notif(r.mesej, 'ralat', 8000);
+      st.sl = r;
+      $('slInfo').style.display = 'block';
+      $('slInfo').innerHTML = '<b>' + esc(r.sesi.Nama_Peperiksaan) + ' ' + esc(r.sesi.Tahun) + '</b> | Status: <b>' + esc(r.sesi.Status_Kunci) + '</b>' + (r.sesi.Status_Kunci === 'Diterbitkan' ? '' : ' | Slip yang dicetak akan bertanda <b>SEMENTARA</b> sehingga sesi diterbitkan.');
+      $('pilihSemuaSlip').checked = false;
+      $('slBody').innerHTML = r.pelajar.map(function (p) {
+        const ada = p.ada && Object.keys(p.markah).length > 0;
+        const kep = p.lulus === true ? '<span class="badge b-aktif">Lulus</span>' : p.lulus === false ? '<span class="badge b-gantung">Perlu bimbingan</span>' : '-';
+        return '<tr><td><input type="checkbox" class="sel-pilih pilih-slip" data-id="' + esc(p.ID_Pelajar) + '"' + (ada ? '' : ' disabled') + ' aria-label="Pilih ' + esc(p.Nama_Pelajar) + '"></td><td><b>' + esc(p.Nama_Pelajar) + '</b></td><td>' + esc(p.No_Matrik) + '</td><td>' + (ada ? dua(p.jumlah) : '-') + '</td><td>' + (ada ? dua(p.purata) : '-') + '</td><td>' + (p.gred ? '<b>' + esc(p.gred) + '</b>' : '-') + '</td><td>' + (p.kedudukan || '-') + '</td><td>' + kep + '</td><td>' +
+          (ada ? '<button type="button" class="btn btn-outline btn-sm" data-aksi="sl-satu" data-id="' + esc(p.ID_Pelajar) + '">Slip</button>' : '<span class="teks-kecil">Belum ada markah</span>') + '</td></tr>';
+      }).join('') || kosong(9, 'Tiada pelajar dalam kelas ini.');
+    });
+  }
+  function cetakPilihan(semua) {
+    if (!st.sl) return notif('Papar keputusan kelas terlebih dahulu.', 'ralat');
+    const ids = semua ? st.sl.pelajar.filter(function (p) { return p.ada && Object.keys(p.markah).length; }).map(function (p) { return p.ID_Pelajar; })
+      : Array.from(document.querySelectorAll('.pilih-slip:checked')).map(function (e) { return e.getAttribute('data-id'); });
+    if (!ids.length) return notif(semua ? 'Tiada markah untuk dicetak.' : 'Pilih sekurang-kurangnya seorang pelajar.', 'ralat');
+    cetakSlip($('slSesi').value, ids);
+  }
+
+  /* ===================== TETAPAN PEPERIKSAAN (ADMIN) ===================== */
+  function tabExam(t) {
+    ['sesi', 'subjek', 'skala'].forEach(function (x) { $('exam' + x.charAt(0).toUpperCase() + x.slice(1)).style.display = x === t ? 'block' : 'none'; });
+    document.querySelectorAll('#subTabExam button').forEach(function (b) { b.classList.toggle('aktif', b.getAttribute('data-tab') === t); });
+  }
+  function muatTetapanExam() {
+    tabExam('sesi');
+    api('senaraiSesi').then(function (r) { if (r.ok) { st.sesi = r.data; paparSesi(); } });
+    api('senaraiSubjek', {}, true).then(function (r) { if (r.ok) { st.subjek = r.data; paparSubjek(); } });
+    api('ambilSkala', {}, true).then(function (r) { if (r.ok) { st.skalaEdit = r.data.map(function (g) { return Object.assign({}, g); }); paparSkala(); } });
+  }
+  function paparSesi() {
+    $('tbodySesi').innerHTML = st.sesi.map(function (s) {
+      const opsyen = ['Buka Kemasukan', 'Dikunci', 'Diterbitkan'].map(function (o) { return '<option' + (o === s.Status_Kunci ? ' selected' : '') + '>' + o + '</option>'; }).join('');
+      return '<tr><td>' + esc(s.ID_Sesi_Exam) + '</td><td><b>' + esc(s.Nama_Peperiksaan) + '</b><br><span class="teks-kecil">Markah penuh ' + esc(s.Markah_Penuh) + '</span></td><td>' + esc(s.Tahun) + '</td><td>' + esc(s.Darjah_Terlibat) + '</td><td>' + esc(s.Tarikh_Mula || '-') + (s.Tarikh_Tamat ? ' hingga ' + esc(s.Tarikh_Tamat) : '') + '</td><td>' + esc(s.Bil_Markah) + '</td>' +
+        '<td><select class="form-control sel-status-sesi" data-id="' + esc(s.ID_Sesi_Exam) + '" data-lama="' + esc(s.Status_Kunci) + '" style="min-width:150px; padding:6px 8px;" aria-label="Status ' + esc(s.ID_Sesi_Exam) + '">' + opsyen + '</select></td>' +
+        '<td><div class="baris-btn"><button type="button" class="btn btn-outline btn-sm" data-aksi="sesi-edit" data-id="' + esc(s.ID_Sesi_Exam) + '">Edit</button><button type="button" class="btn btn-bahaya btn-sm" data-aksi="sesi-padam" data-id="' + esc(s.ID_Sesi_Exam) + '">Padam</button></div></td></tr>';
+    }).join('') || kosong(8, 'Belum ada sesi peperiksaan. Tekan Tambah Sesi.');
+  }
+  function bukaSesi(s) {
+    $('tajukModalSesi').textContent = s ? 'Kemaskini Sesi (' + s.ID_Sesi_Exam + ')' : 'Tambah Sesi Peperiksaan';
+    $('ssId').value = s ? s.ID_Sesi_Exam : ''; $('ssNama').value = s ? s.Nama_Peperiksaan : ''; $('ssTahun').value = s ? s.Tahun : new Date().getFullYear();
+    $('ssDarjah').value = s ? s.Darjah_Terlibat : 'SEMUA'; $('ssPenuh').value = s ? s.Markah_Penuh : 100; $('ssMula').value = s ? s.Tarikh_Mula : ''; $('ssTamat').value = s ? s.Tarikh_Tamat : '';
+    bukaModal('modalSesi');
+  }
+  function simpanSesi(e) {
+    e.preventDefault();
+    api('simpanSesi', { ID_Sesi_Exam: $('ssId').value, Nama_Peperiksaan: $('ssNama').value, Tahun: $('ssTahun').value, Darjah_Terlibat: $('ssDarjah').value, Tarikh_Mula: $('ssMula').value, Tarikh_Tamat: $('ssTamat').value, Markah_Penuh: $('ssPenuh').value }).then(function (r) {
+      notif(r.mesej, r.ok ? 'ok' : 'ralat', 6000); if (r.ok) { tutupModal('modalSesi'); muatTetapanExam(); }
+    });
+  }
+  function tukarStatus(sel) {
+    const id = sel.getAttribute('data-id'), baru = sel.value, lama = sel.getAttribute('data-lama');
+    if (baru === lama) return;
+    const nota = baru === 'Diterbitkan' ? 'Ibu bapa akan dapat melihat dan mencetak slip (kecuali pelajar yang ditahan). Skala gred akan dikunci.' : baru === 'Dikunci' ? 'Guru tidak lagi boleh mengubah markah. Skala gred akan dikunci.' : 'Guru boleh mengubah markah semula dan skala gred dibuka semula.';
+    S.sahkan('Tukar status ' + id + ' kepada "' + baru + '"? ' + nota, { tajuk: 'Tukar Status Sesi', butang: 'Tukar' }).then(function (ya) {
+      if (!ya) { sel.value = lama; return; }
+      api('tukarStatusSesi', { id: id, status: baru }).then(function (r) { notif(r.mesej, r.ok ? 'ok' : 'ralat', 6000); muatTetapanExam(); });
+    });
+  }
+  function padamSesi(id) {
+    const s = st.sesi.find(function (x) { return x.ID_Sesi_Exam === id; });
+    S.sahkan('Padam sesi ' + (s ? s.Nama_Peperiksaan : id) + '? Semua rekod markah dalam sesi ini turut dipadam dan tidak boleh dipulihkan.', { tajuk: 'Padam Sesi', butang: 'Padam', bahaya: true }).then(function (ya) {
+      if (!ya) return;
+      api('padamSesi', { id: id }).then(function (r) { notif(r.mesej, r.ok ? 'ok' : 'ralat', 7000); muatTetapanExam(); });
+    });
+  }
+  function paparSubjek() {
+    $('tbodySubjek').innerHTML = st.subjek.map(function (s) {
+      return '<tr><td><b>' + esc(s.Kod_Subjek) + '</b></td><td>' + esc(s.Nama_Subjek) + (s.Nama_Jawi ? ' <span lang="ar" class="jawi-kecil">' + esc(s.Nama_Jawi) + '</span>' : '') + '</td><td>' + esc(s.Kategori) + (s.Jenis_Nilai === 'Gred' ? ' <span class="badge b-tunggu">Gred</span>' : '') + '</td><td>' + (s.Status === 'Aktif' ? '<span class="badge b-aktif">Aktif</span>' : '<span class="badge b-gantung">Tidak Aktif</span>') + '</td>' +
+        '<td><div class="baris-btn"><button type="button" class="btn btn-outline btn-sm" data-aksi="subjek-edit" data-kod="' + esc(s.Kod_Subjek) + '">Edit</button><button type="button" class="btn btn-bahaya btn-sm" data-aksi="subjek-padam" data-kod="' + esc(s.Kod_Subjek) + '">Padam</button></div></td></tr>';
+    }).join('') || kosong(5, 'Tiada subjek.');
+  }
+  function bukaSubjek(s) {
+    $('tajukModalSubjek').textContent = s ? 'Kemaskini Subjek' : 'Tambah Subjek';
+    $('sbBaharu').value = s ? '' : 'ya'; $('sbKod').value = s ? s.Kod_Subjek : ''; $('sbKod').disabled = !!s;
+    $('sbNama').value = s ? s.Nama_Subjek : ''; $('sbJawi').value = s ? (s.Nama_Jawi || '') : ''; $('sbJenis').value = s ? s.Jenis_Nilai : 'Markah'; $('sbKategori').value = s ? s.Kategori : 'Dalaman'; $('sbStatus').value = s ? s.Status : 'Aktif';
+    bukaModal('modalSubjek');
+  }
+  function simpanSubjek(e) {
+    e.preventDefault();
+    api('simpanSubjek', { baharu: $('sbBaharu').value === 'ya', Kod_Subjek: $('sbKod').value, Nama_Subjek: $('sbNama').value, Kategori: $('sbKategori').value, Status: $('sbStatus').value, Nama_Jawi: $('sbJawi').value, Jenis_Nilai: $('sbJenis').value }).then(function (r) {
+      notif(r.mesej, r.ok ? 'ok' : 'ralat', 6000); if (r.ok) { tutupModal('modalSubjek'); muatTetapanExam(); }
+    });
+  }
+  function padamSubjek(kod) {
+    S.sahkan('Padam subjek ' + kod + '? Jika subjek telah digunakan dalam markah, ia tidak boleh dipadam (tukar kepada Tidak Aktif).', { tajuk: 'Padam Subjek', butang: 'Padam', bahaya: true }).then(function (ya) {
+      if (!ya) return;
+      api('padamSubjek', { kod: kod }).then(function (r) { notif(r.mesej, r.ok ? 'ok' : 'ralat', 7000); muatTetapanExam(); });
+    });
+  }
+  function paparSkala() {
+    $('tbodySkala').innerHTML = st.skalaEdit.map(function (g, i) {
+      return '<tr><td><input class="form-control in-skala" data-i="' + i + '" data-f="Nama_Gred" maxlength="25" value="' + esc(g.Nama_Gred) + '" aria-label="Nama gred"></td>' +
+        '<td><input class="form-control in-skala" data-i="' + i + '" data-f="Markah_Min" type="number" min="0" max="100" step="0.5" value="' + esc(g.Markah_Min) + '" aria-label="Markah minimum" style="max-width:110px;"></td>' +
+        '<td><input class="form-control in-skala" data-i="' + i + '" data-f="Keterangan" maxlength="40" value="' + esc(g.Keterangan) + '" aria-label="Keterangan"></td>' +
+        '<td><input type="checkbox" class="sel-pilih in-skala-lulus" data-i="' + i + '"' + (g.Lulus === 'Ya' ? ' checked' : '') + ' aria-label="Lulus"></td>' +
+        '<td><button type="button" class="btn btn-bahaya btn-sm" data-aksi="skala-buang" data-i="' + i + '">Buang</button></td></tr>';
+    }).join('') || kosong(5, 'Tiada baris. Tekan Tambah Baris atau isi contoh.');
+  }
+  function simpanSkala() {
+    api('simpanSkala', { data: st.skalaEdit }).then(function (r) { notif(r.mesej, r.ok ? 'ok' : 'ralat', 8000); if (r.ok) muatTetapanExam(); tabExam('skala'); });
+  }
+
+  /* ===================== KEPUTUSAN ANAK (IBU BAPA) ===================== */
+  function muatKeputusanSaya() {
+    api('keputusanSaya').then(function (r) {
+      if (!r.ok) return notif(r.mesej, 'ralat');
+      st.kep = r;
+      const k = $('kandunganKeputusanSaya');
+      if (!r.anak.length) { k.innerHTML = '<div class="card"><div class="kotak-nota">Tiada anak dipautkan kepada akaun anda lagi. Sila hubungi pejabat sekolah.</div></div>'; return; }
+      k.innerHTML = r.anak.map(function (a) {
+        let isi;
+        if (a.Ditahan) isi = '<div class="kotak-nota"><b>Keputusan tidak dapat dipaparkan.</b><br>' + esc(a.Sebab) + '</div>';
+        else if (!a.Slip.length) isi = '<div class="kotak-info">Belum ada keputusan peperiksaan yang diterbitkan untuk anak anda.</div>';
+        else isi = a.Slip.map(function (x, i) {
+          return '<div style="margin-bottom:18px;"><div class="baris-btn" style="justify-content:space-between; align-items:center; margin:10px 0 6px;"><h4 style="margin:0;">' + esc(x.Peperiksaan) + ' (' + esc(x.Tahun) + ')</h4><button type="button" class="btn btn-aksen btn-sm" data-aksi="kep-cetak" data-a="' + esc(a.ID_Pelajar) + '" data-i="' + i + '">Cetak Slip (A4)</button></div>' +
+            '<div class="table-responsive"><table><thead><tr><th>Subjek</th><th>Markah</th><th>Gred</th><th>Keterangan</th></tr></thead><tbody>' +
+            x.Subjek.map(function (s) { return '<tr><td>' + esc(s.Nama) + '</td><td>' + esc(s.Markah) + '</td><td><b>' + esc(s.Gred) + '</b></td><td>' + esc(s.Keterangan) + '</td></tr>'; }).join('') +
+            '<tr class="baris-jumlah"><td>Jumlah / Peratus</td><td colspan="3">' + dua0(x.Jumlah) + ' / ' + dua0(x.JumlahPenuh) + ' (' + dua0(x.Purata) + '%) | Gred keseluruhan: <b>' + esc(x.Gred) + '</b> | Kedudukan: ' + (x.Kedudukan ? esc(x.Kedudukan) + ' daripada ' + esc(x.JumlahPelajar) : '-') + '</td></tr></tbody></table></div>' +
+            (x.Ulasan ? '<p class="teks-kecil" style="margin-top:6px;">Ulasan guru: ' + esc(x.Ulasan) + '</p>' : '') + '</div>';
+        }).join('');
+        return '<div class="card"><div class="card-header"><h3>' + esc(a.Nama_Pelajar) + '</h3><span class="teks-kecil">Darjah ' + esc(a.Darjah) + ' ' + esc(a.Kelas) + '</span></div>' + isi + '</div>';
+      }).join('');
+    });
+  }
+  function cetakKeputusan(idPelajar, i) {
+    const a = st.kep && st.kep.anak.find(function (x) { return x.ID_Pelajar === idPelajar; });
+    if (!a || !a.Slip[i]) return;
+    S.cetak(htmlSlip(a.Slip[i], st.kep.sekolah, 'Diterbitkan', new Date().toLocaleDateString('sv-SE')), 'Slip Peperiksaan');
+  }
+
+  /* ===================== JADUAL MARKAH KESELURUHAN (DARJAH / KELAS) ===================== */
+  function muatJadualHalaman() {
+    muatPilihan('jmSesi', 'jmKelasTersembunyi', function () {
+      const darjah = Array.from(new Set(st.kelas.map(function (k) { return k.Darjah; }))).sort(function (a, b) { return Number(a) - Number(b) || (a < b ? -1 : 1); });
+      pilihan($('jmDarjah'), darjah.map(function (d) { return [d, 'Darjah ' + d]; }), $('jmDarjah').value);
+      isiKelasJadual();
+    });
+  }
+  function isiKelasJadual() {
+    const d = $('jmDarjah').value;
+    const senarai = st.kelas.filter(function (k) { return k.Darjah === d; });
+    pilihan($('jmKelas'), [['', 'Semua kelas dalam darjah']].concat(senarai.map(function (k) { return [k.Kelas, k.Kunci + ' (' + k.Bil + ' pelajar)']; })), $('jmKelas').value);
+  }
+  function nilaiSubjek(v) { return v === undefined || v === null ? '' : v; }
+  function kedTeks(k, n) { return k ? k + ' / ' + n : '-'; }
+  function susunPelajar(senarai, ikut, medan) {
+    return senarai.slice().sort(function (a, b) {
+      if (ikut === 'nama') return a.Nama_Pelajar < b.Nama_Pelajar ? -1 : 1;
+      const ka = a[medan] || 1e9, kb = b[medan] || 1e9;
+      return ka - kb || (a.Nama_Pelajar < b.Nama_Pelajar ? -1 : 1);
+    });
+  }
+  /** Semua pelajar yang dipaparkan, digabungkan dan disusun mengikut kedudukan darjah. */
+  function gabungDarjah(r) {
+    const semua = [];
+    r.kelas.forEach(function (k) { k.pelajar.forEach(function (p) { semua.push(p); }); });
+    return susunPelajar(semua, 'kedudukan', 'kedudukanDarjah');
+  }
+  function jadualHtml(r, pelajar, nKelas, nDarjah, denganKelas, cetak) {
+    const ths = '<th>Bil</th><th>No. Matrik</th><th class="kol-nama">Nama Pelajar</th>' + (denganKelas ? '<th>Kelas</th>' : '') +
+      r.subjek.map(function (x) { return '<th title="' + esc(x.Nama) + '">' + esc(x.Kod) + '</th>'; }).join('') +
+      '<th>Jumlah</th><th>%</th><th>Gred</th><th>Kedudukan Kelas</th><th>Kedudukan Darjah</th>';
+    const isi = pelajar.map(function (p, i) {
+      const nk = typeof nKelas === 'function' ? nKelas(p) : nKelas;
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(p.No_Matrik) + '</td><td class="kol-nama">' + esc(p.Nama_Pelajar) + '</td>' + (denganKelas ? '<td>' + esc(p.Kelas) + '</td>' : '') +
+        r.subjek.map(function (x) { const v = nilaiSubjek(p.markah[x.Kod]); return '<td class="c">' + (v === '' ? '-' : esc(v)) + '</td>'; }).join('') +
+        '<td class="c">' + (p.purata === null ? '-' : dua0(p.jumlah)) + '</td><td class="c">' + (p.purata === null ? '-' : dua(p.purata)) + '</td><td class="c"><b>' + esc(p.gred || '-') + '</b></td>' +
+        '<td class="c">' + kedTeks(p.kedudukanKelas, nk) + '</td><td class="c"><b>' + kedTeks(p.kedudukanDarjah, nDarjah) + '</b></td></tr>';
+    }).join('') || '<tr><td colspan="' + (r.subjek.length + (denganKelas ? 9 : 8)) + '">Tiada pelajar.</td></tr>';
+    return '<div class="table-responsive"><table class="' + (cetak ? 'jadual-cetak-markah' : 'jadual-markah') + '"><thead><tr>' + ths + '</tr></thead><tbody>' + isi + '</tbody></table></div>';
+  }
+  function statHtml(t) {
+    const gred = Object.keys(t.gred).map(function (g) { return esc(g) + ': ' + t.gred[g]; }).join(' | ');
+    return 'Pelajar: <b>' + t.bilPelajar + '</b> | Berkedudukan (ada markah): <b>' + t.bilBerkedudukan + '</b> | Lulus: <b>' + t.lulus + '</b>' +
+      ' | Purata: <b>' + (t.purata === null ? '-' : dua(t.purata) + '%') + '</b> | Tertinggi: <b>' + (t.tertinggi === null ? '-' : dua(t.tertinggi) + '%') + '</b>' + (gred ? '<br>Taburan gred: ' + gred : '');
+  }
+  function petaBilKelas(r) { const m = {}; r.kelas.forEach(function (k) { m[k.Kelas] = k.statistik.bilBerkedudukan; }); return function (p) { return m[p.Kelas]; }; }
+  function muatJadual() {
+    if (!$('jmSesi').value || !$('jmDarjah').value) return notif('Pilih peperiksaan dan darjah.', 'ralat');
+    api('jadualMarkah', { sesi: $('jmSesi').value, darjah: $('jmDarjah').value, kelas: $('jmKelas').value }).then(function (r) {
+      if (!r.ok) return notif(r.mesej, 'ralat', 8000);
+      st.jm = r;
+      paparJadual();
+    });
+  }
+  function paparJadual() {
+    const r = st.jm; if (!r) return;
+    const ikut = $('jmSusun').value, nD = r.darjahStatistik.bilBerkedudukan;
+    let h = '<div class="kotak-info"><b>' + esc(r.sesi.Nama_Peperiksaan) + ' ' + esc(r.sesi.Tahun) + '</b> | Darjah <b>' + esc(r.darjah) + '</b> (' + r.bilKelasDarjah + ' kelas) | Markah penuh setiap subjek: ' + esc(r.sesi.Markah_Penuh) + ' | Status: <b>' + esc(r.sesi.Status_Kunci) + '</b><br>' +
+      '<b>Keseluruhan darjah:</b> ' + statHtml(r.darjahStatistik) + '<br><span class="teks-kecil">Kedudukan dikira daripada peratus keseluruhan. Penyebut ialah bilangan pelajar yang mempunyai markah (kelas atau darjah). Markah sama menerima kedudukan yang sama.' + (r.semuaKelasDipapar ? '' : ' Hanya kelas yang anda dibenarkan dipaparkan; kedudukan darjah tetap dikira daripada semua kelas.') + '</span></div>';
+    if (r.kelas.length > 1) {
+      h += '<h4 class="tajuk-darjah">Kedudukan Keseluruhan Darjah ' + esc(r.darjah) + '</h4>' + jadualHtml(r, ikut === 'nama' ? susunPelajar(gabungDarjah(r), 'nama') : gabungDarjah(r), petaBilKelas(r), nD, true, false);
+    }
+    r.kelas.forEach(function (k) {
+      h += '<h4 class="tajuk-darjah">Kelas ' + esc(k.Kunci) + ' <span class="teks-kecil">| Guru kelas: ' + esc(k.Guru_Kelas || '-') + '</span></h4><p class="teks-kecil" style="margin:0 0 6px;">' + statHtml(k.statistik) + '</p>' +
+        jadualHtml(r, susunPelajar(k.pelajar, ikut, 'kedudukanKelas'), k.statistik.bilBerkedudukan, nD, false, false);
+    });
+    $('jmKandungan').innerHTML = h;
+    $('btnJmCetak').disabled = false; $('btnJmExcel').disabled = false;
+  }
+  function cetakJadual() {
+    const r = st.jm; if (!r) return notif('Papar jadual markah terlebih dahulu.', 'ralat');
+    const ikut = $('jmSusun').value, nD = r.darjahStatistik.bilBerkedudukan;
+    const kepala = function (tajuk, stat) {
+      return '<div class="jm-kepala"><b>' + esc(r.sekolah) + '</b><br>JADUAL MARKAH ' + esc(r.sesi.Nama_Peperiksaan) + ' ' + esc(r.sesi.Tahun) + ' | ' + tajuk + '</div><div class="jm-stat">' + statHtml(stat) + '</div>';
+    };
+    const kaki = '<div class="jm-kaki">Kedudukan: x / bilangan pelajar yang mempunyai markah. ' + r.subjek.map(function (x) { return esc(x.Kod) + ' = ' + esc(x.Nama); }).join('; ') + '. Status sesi: ' + esc(r.sesi.Status_Kunci) + '. Dicetak ' + esc(tarikhPanjang(r.tarikhCetak)) + '. SULIT.</div>';
+    let h = '<style>@page { size: A4 landscape; margin: 8mm; } .jm-a4 { width: 277mm; max-width: 100%; font-family: Arial, sans-serif; font-size: 8pt; } .jm-kepala { text-align: center; font-size: 10pt; margin-bottom: 4px; } .jm-stat { font-size: 7.5pt; margin-bottom: 4px; } .jm-kaki { font-size: 7pt; margin-top: 4px; } .jadual-cetak-markah { width: 100%; border-collapse: collapse; } .jadual-cetak-markah th, .jadual-cetak-markah td { border: 1px solid #555; padding: 2px 3px; font-size: 7.5pt; } .jadual-cetak-markah th { background: #eee; } .jadual-cetak-markah td.c { text-align: center; } .jadual-cetak-markah thead { display: table-header-group; } .jadual-cetak-markah tr { page-break-inside: avoid; } @media print { .jm-a4 { width: auto; } }</style>';
+    if (r.kelas.length > 1) h += '<div class="halaman-a4 jm-a4">' + kepala('KESELURUHAN DARJAH ' + esc(r.darjah), r.darjahStatistik) + jadualHtml(r, ikut === 'nama' ? susunPelajar(gabungDarjah(r), 'nama') : gabungDarjah(r), petaBilKelas(r), nD, true, true) + kaki + '</div>';
+    r.kelas.forEach(function (k) {
+      h += '<div class="halaman-a4 jm-a4">' + kepala('KELAS ' + esc(k.Kunci) + ' | Guru kelas: ' + esc(k.Guru_Kelas || '-'), k.statistik) + jadualHtml(r, susunPelajar(k.pelajar, ikut, 'kedudukanKelas'), k.statistik.bilBerkedudukan, nD, false, true) + kaki + '</div>';
+    });
+    S.cetak(h, 'Jadual Markah Darjah ' + r.darjah);
+  }
+  function barisExcel(r, pelajar, nKelas, nD, denganKelas) {
+    const tajuk = ['Bil', 'No. Matrik', 'Nama Pelajar'].concat(denganKelas ? ['Kelas'] : []).concat(r.subjek.map(function (x) { return x.Kod; }))
+      .concat(['Jumlah', 'Peratus (%)', 'Gred', 'Kedudukan Kelas', 'Bil. Pelajar Kelas', 'Kedudukan Darjah', 'Bil. Pelajar Darjah']);
+    return [tajuk].concat(pelajar.map(function (p, i) {
+      const nk = typeof nKelas === 'function' ? nKelas(p) : nKelas;
+      return [i + 1, p.No_Matrik, p.Nama_Pelajar].concat(denganKelas ? [p.Kelas] : []).concat(r.subjek.map(function (x) { return nilaiSubjek(p.markah[x.Kod]); }))
+        .concat([p.purata === null ? '' : p.jumlah, p.purata === null ? '' : p.purata, p.gred || '', p.kedudukanKelas || '', nk, p.kedudukanDarjah || '', nD]);
+    }));
+  }
+  function namaHelaian(n, guna) {
+    let a = String(n).replace(/[\[\]:*?\/\\]/g, ' ').substring(0, 31).trim() || 'Helaian', b = a, i = 2;
+    while (guna[b]) { b = a.substring(0, 28) + ' ' + i++; }
+    guna[b] = true; return b;
+  }
+  function selCsvJm(v) { let s = String(v == null ? '' : v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; }
+  function muatTurunExcel() {
+    const r = st.jm; if (!r) return notif('Papar jadual markah terlebih dahulu.', 'ralat');
+    const ikut = $('jmSusun').value, nD = r.darjahStatistik.bilBerkedudukan;
+    const helaian = [];
+    if (r.kelas.length > 1) helaian.push(['Darjah ' + r.darjah, barisExcel(r, ikut === 'nama' ? susunPelajar(gabungDarjah(r), 'nama') : gabungDarjah(r), petaBilKelas(r), nD, true)]);
+    r.kelas.forEach(function (k) { helaian.push([k.Kunci, barisExcel(r, susunPelajar(k.pelajar, ikut, 'kedudukanKelas'), k.statistik.bilBerkedudukan, nD, false)]); });
+    const namaFail = ('markah-' + r.sesi.Nama_Peperiksaan + '-' + r.sesi.Tahun + '-darjah-' + r.darjah + ($('jmKelas').value ? '-' + $('jmKelas').value : '')).replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase();
+    const tulisCsv = function () {
+      const csv = '\uFEFF' + helaian.map(function (h) { return [[h[0]]].concat(h[1]).map(function (b) { return b.map(selCsvJm).join(','); }).join('\r\n'); }).join('\r\n\r\n');
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = namaFail + '.csv'; document.body.appendChild(a); a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+      notif('Fail Excel tidak dapat dijana (xlsx.mini.min.js tiada). Fail CSV dimuat turun; ia boleh dibuka dengan Excel.', 'ok', 8000);
+    };
+    const muatXlsx = window.XLSX ? Promise.resolve() : new Promise(function (ok, gagal) {
+      const sk = document.createElement('script'); sk.src = 'xlsx.mini.min.js'; sk.onload = ok; sk.onerror = gagal; document.head.appendChild(sk);
+    });
+    muatXlsx.then(function () {
+      if (!window.XLSX || !XLSX.utils || !XLSX.writeFile) return tulisCsv();
+      const wb = XLSX.utils.book_new(), guna = {};
+      helaian.forEach(function (h) {
+        const ws = XLSX.utils.aoa_to_sheet(h[1]);
+        ws['!cols'] = h[1][0].map(function (t, i) { return { wch: i === 2 ? 34 : Math.max(6, String(t).length + 2) }; });
+        XLSX.utils.book_append_sheet(wb, ws, namaHelaian(h[0], guna));
+      });
+      XLSX.writeFile(wb, namaFail + '.xlsx');
+      notif('Fail Excel dimuat turun (' + helaian.length + ' helaian). Fail ini mengandungi data peribadi pelajar; simpan dengan selamat.', 'ok', 7000);
+    }).catch(tulisCsv);
+  }
+
+  /* ===================== PENDAFTARAN KE DALAM SISTEM ===================== */
+  S.halaman.Markah = muatMarkahHalaman; S.halaman.SlipExam = muatSlipHalaman; S.halaman.TetapanExam = muatTetapanExam; S.halaman.KeputusanSaya = muatKeputusanSaya; S.halaman.JadualMarkah = muatJadualHalaman;
+  Object.assign(S.aksi, {
+    'mk-muat': muatMarkah, 'mk-simpan': simpanMarkah,
+    'sl-muat': muatSlip, 'sl-cetak-pilih': function () { cetakPilihan(false); }, 'sl-cetak-semua': function () { cetakPilihan(true); },
+    'sl-satu': function (el) { cetakSlip($('slSesi').value, [el.getAttribute('data-id')]); },
+    'tab-exam': function (el) { tabExam(el.getAttribute('data-tab')); },
+    'sesi-baharu': function () { bukaSesi(null); },
+    'sesi-edit': function (el) { bukaSesi(st.sesi.find(function (s) { return s.ID_Sesi_Exam === el.getAttribute('data-id'); })); },
+    'sesi-padam': function (el) { padamSesi(el.getAttribute('data-id')); },
+    'subjek-baharu': function () { bukaSubjek(null); },
+    'subjek-edit': function (el) { bukaSubjek(st.subjek.find(function (s) { return s.Kod_Subjek === el.getAttribute('data-kod'); })); },
+    'subjek-padam': function (el) { padamSubjek(el.getAttribute('data-kod')); },
+    'skala-baris': function () { st.skalaEdit.push({ Nama_Gred: '', Markah_Min: '', Keterangan: '', Lulus: 'Ya' }); paparSkala(); },
+    'skala-buang': function (el) { st.skalaEdit.splice(parseInt(el.getAttribute('data-i'), 10), 1); paparSkala(); },
+    'skala-templat': function (el) { st.skalaEdit = (el.getAttribute('data-templat') === 'mumtaz' ? SKALA_MUMTAZ : SKALA_AE).map(function (g) { return Object.assign({}, g); }); paparSkala(); },
+    'skala-simpan': simpanSkala,
+    'jm-muat': muatJadual, 'jm-cetak': cetakJadual, 'jm-excel': muatTurunExcel,
+    'kep-cetak': function (el) { cetakKeputusan(el.getAttribute('data-a'), parseInt(el.getAttribute('data-i'), 10)); }
   });
-  catatAudit_(p.ID_Pengguna, p.Peranan, 'Peperiksaan', 'Jadual Markah', sesiRow.ID_Sesi_Exam, 'Darjah ' + darjah + (d.kelas ? ' ' + normNama_(d.kelas) : ''));
-  return {
-    ok: true,
-    sesi: { ID_Sesi_Exam: sesiRow.ID_Sesi_Exam, Nama_Peperiksaan: sesiRow.Nama_Peperiksaan, Tahun: sesiRow.Tahun, Markah_Penuh: penuhSesi_(sesiRow), Status_Kunci: sesiRow.Status_Kunci || STATUS_SESI.BUKA },
-    darjah: darjah, subjek: subjek, skala: skala, kelas: kelas,
-    darjahStatistik: statistik(semua), bilKelasDarjah: semuaKelas.length, semuaKelasDipapar: kelas.length === semuaKelas.length,
-    sekolah: tetapanBaca_('NAMA_SEKOLAH', APP_CONFIG.NAMA_SEKOLAH), tarikhCetak: tarikhHariIni_()
-  };
-}
+  $('mkBody').addEventListener('input', function (e) { if (e.target.classList.contains('in-markah')) kiraSemua(); });
+  $('mkBody').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || !e.target.classList.contains('in-markah')) return;
+    e.preventDefault();
+    const tr = e.target.closest('tr'), kod = e.target.getAttribute('data-kod');
+    const seterusnya = tr.nextElementSibling && tr.nextElementSibling.querySelector('.in-markah[data-kod="' + kod + '"]');
+    if (seterusnya) { seterusnya.focus(); seterusnya.select(); }
+  });
+  $('tbodySesi').addEventListener('change', function (e) { if (e.target.classList.contains('sel-status-sesi')) tukarStatus(e.target); });
+  $('tbodySkala').addEventListener('input', function (e) {
+    const i = parseInt(e.target.getAttribute('data-i'), 10);
+    if (isNaN(i) || !st.skalaEdit[i]) return;
+    if (e.target.classList.contains('in-skala-lulus')) st.skalaEdit[i].Lulus = e.target.checked ? 'Ya' : 'Tidak';
+    else st.skalaEdit[i][e.target.getAttribute('data-f')] = e.target.value;
+  });
+  $('tbodySkala').addEventListener('change', function (e) {
+    const i = parseInt(e.target.getAttribute('data-i'), 10);
+    if (!isNaN(i) && st.skalaEdit[i] && e.target.classList.contains('in-skala-lulus')) st.skalaEdit[i].Lulus = e.target.checked ? 'Ya' : 'Tidak';
+  });
+  $('pilihSemuaSlip').addEventListener('change', function () { const v = this.checked; document.querySelectorAll('.pilih-slip:not(:disabled)').forEach(function (e) { e.checked = v; }); });
+  $('jmDarjah').addEventListener('change', function () { isiKelasJadual(); });
+  $('jmSusun').addEventListener('change', paparJadual);
+  $('borangSesi').addEventListener('submit', simpanSesi);
+  $('borangSubjek').addEventListener('submit', simpanSubjek);
+  ['ssNama', 'ssDarjah', 'sbKod'].forEach(function (id) { $(id).addEventListener('input', function () { const s = this.selectionStart; this.value = this.value.toUpperCase(); try { this.setSelectionRange(s, s); } catch (x) {} }); });
+  ['modalSesi', 'modalSubjek'].forEach(function (id) { $(id).addEventListener('click', function (e) { if (e.target === $(id)) tutupModal(id); }); });
+})();
