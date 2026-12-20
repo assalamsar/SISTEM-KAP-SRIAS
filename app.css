@@ -671,3 +671,15 @@ tr.dipilih td { background: #f6f0fb; }
 .jadual-bt td:nth-child(1), .jadual-bt td:nth-child(2) { white-space: nowrap; }
 .jadual-bt td:nth-child(3) { min-width: 280px; }
 .jadual-bt td:last-child { white-space: nowrap; }
+
+/* v3.9.1: kulit buku rekod — semua di tengah */
+.buku-rekod.kulit .kepala-rasmi { flex-direction: column; justify-content: center; align-items: center; gap: 8px; text-align: center; }
+.buku-rekod.kulit .kepala-rasmi .rs-logo { width: 78px; height: 78px; }
+.buku-rekod.kulit .kepala-teks { text-align: center; }
+.buku-rekod.kulit .kulit-tengah { margin: 46px 0 40px; }
+.buku-rekod.kulit .medan-rekod { max-width: 130mm; }
+.buku-rekod.kulit .medan-rekod label { width: 30%; text-align: left; }
+.buku-rekod.kulit .medan-rekod span { text-align: center; }
+.buku-rekod.kulit .kulit-jadual { width: 130mm; max-width: 100%; margin: 0 auto; }
+.buku-rekod.kulit .kulit-jadual th, .buku-rekod.kulit .kulit-jadual td { text-align: center; vertical-align: middle; }
+.buku-rekod.kulit .kulit-jadual { table-layout: fixed; }
