@@ -358,13 +358,17 @@
       K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [
         navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman'),
         navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman')]));
-      K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('x2', 'Kewangan dan Lejar', 'wallet', 'akan'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
+      K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('BukuTunai', 'Buku Tunai', 'wallet', 'halaman'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
       K.push(kumpulanNav('admin', 'Pentadbiran', 'shield', [
         navItem('Pengguna', 'Pengurusan Pengguna', 'users', 'halaman', true), navItem('Guru', 'Maklumat Guru', 'user', 'halaman'), navItem('NaikKelas', 'Naik Kelas Akhir Tahun', 'trend', 'halaman'), navItem('Audit', 'Log Audit Sistem', 'shield', 'halaman'),
         navItem('Sandaran', 'Sandaran Data', 'db', 'halaman'), navItem('Tetapan', 'Tetapan Sistem', 'sliders', 'halaman')]));
     } else if (u.Peranan === 'Guru') {
       K.push(kumpulanNav('yuran', 'Pelajar', 'users', [navItem('Pelajar', 'Daftar dan Urus Pelajar', 'users', 'halaman')]));
       K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman')]));
+      const bendahari = !!(u.Akses_Modul && u.Akses_Modul.kewangan === true);
+      K.push(kumpulanNav('kewangan', 'Kewangan', 'wallet', bendahari ? [
+        navItem('Kutipan', 'Kutipan Yuran', 'wallet', 'halaman'), navItem('Bayaran', 'Pengesahan Bayaran', 'file', 'halaman', true), navItem('BukuTunai', 'Buku Tunai', 'book', 'halaman')]
+        : [navItem('Kutipan', 'Kutipan Tunai Kelas', 'wallet', 'halaman')]));
       K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('x6', 'Analisis Kelas', 'chart', 'akan')]));
     } else {
       K.push(kumpulanNav('yuran', 'Pelajar dan Yuran', 'wallet', [navItem('YuranSaya', 'Yuran dan Resit', 'file', 'halaman')]));
@@ -711,7 +715,7 @@
   }
 
   /* ===== TETAPAN & GITHUB ===== */
-  const PETA_TETAPAN = { PDPA_PEGAWAI_NAMA: 'tpDpoNama', PDPA_PEGAWAI_EMEL: 'tpDpoEmel', PDPA_PEGAWAI_TEL: 'tpDpoTel', ALAMAT_SEKOLAH: 'tpAlamat', SIMPAN_AUDIT_HARI: 'tpAudit', SIMPAN_PENDAFTARAN_DITOLAK_HARI: 'tpTolak', SANDARAN_SIMPAN_BIL: 'tpBilSandaran', GITHUB_REPO: 'tpRepo', URL_PAPARAN: 'tpUrlPaparan' };
+  const PETA_TETAPAN = { BANK_NAMA: 'tpBankNama', BANK_NO_AKAUN: 'tpBankNo', BANK_NAMA_AKAUN: 'tpBankNamaAkaun', PDPA_PEGAWAI_NAMA: 'tpDpoNama', PDPA_PEGAWAI_EMEL: 'tpDpoEmel', PDPA_PEGAWAI_TEL: 'tpDpoTel', ALAMAT_SEKOLAH: 'tpAlamat', SIMPAN_AUDIT_HARI: 'tpAudit', SIMPAN_PENDAFTARAN_DITOLAK_HARI: 'tpTolak', SANDARAN_SIMPAN_BIL: 'tpBilSandaran', GITHUB_REPO: 'tpRepo', URL_PAPARAN: 'tpUrlPaparan' };
   function muatTetapan() {
     $('hasilGitHub').style.display = 'none';
     api('ambilTetapan').then(function (res) {
@@ -724,6 +728,7 @@
     const d = {};
     Object.keys(PETA_TETAPAN).forEach(function (k) { d[k] = $(PETA_TETAPAN[k]).value.trim(); });
     d.PDPA_PEGAWAI_NAMA = d.PDPA_PEGAWAI_NAMA.toUpperCase(); d.ALAMAT_SEKOLAH = d.ALAMAT_SEKOLAH.toUpperCase();
+    d.BANK_NAMA = d.BANK_NAMA.toUpperCase(); d.BANK_NAMA_AKAUN = d.BANK_NAMA_AKAUN.toUpperCase();
     api('simpanTetapan', d).then(function (res) { notif(res.mesej, res.ok ? 'ok' : 'ralat'); if (res.ok) muatMaklumatAwam(); });
   }
   function semakGitHub() {
@@ -735,19 +740,55 @@
   }
 
   /* ===== PROFIL & PRIVASI ===== */
+  const LABEL_PERANAN = { Admin: 'Pentadbir Sistem', Guru: 'Guru', IbuBapa: 'Ibu Bapa / Penjaga' };
+  function medan(label, nilai) { return '<div class="medan-papar"><label>' + esc(label) + '</label><div>' + (nilai === '' || nilai == null ? '-' : esc(nilai)) + '</div></div>'; }
+  function inisial(nama) {
+    const k = String(nama || '').replace(/\b(BIN|BINTI|BT|B|A\/L|A\/P)\b/g, ' ').split(/\s+/).filter(Boolean);
+    return ((k[0] || '?').charAt(0) + (k.length > 1 ? k[k.length - 1].charAt(0) : '')).toUpperCase();
+  }
+  function tarikhPendek(s) { return String(s || '').substring(0, 16) || '-'; }
   function paparProfil() {
     const u = STATE.pengguna;
-    $('maklumatProfilRingkas').innerHTML = '<b>ID Pengguna:</b> ' + esc(u.ID_Pengguna) + '<br><b>Nama Penuh:</b> ' + esc(u.Nama_Penuh) + '<br><b>Emel:</b> ' + esc(u.Emel) + '<br><b>No. Telefon:</b> ' + esc(u.No_Telefon || '-') + '<br><b>Peranan:</b> ' + esc(u.Peranan);
+    const peranan = LABEL_PERANAN[u.Peranan] || u.Peranan;
+    $('profAvatar').textContent = inisial(u.Nama_Penuh);
+    $('profKadNama').textContent = u.Nama_Penuh || '';
+    $('profKadPeranan').textContent = peranan + (u.Peranan === 'Guru' && u.Akses_Modul && u.Akses_Modul.kewangan === true ? ' | Guru Bendahari' : '');
+    $('profKadId').textContent = 'ID: ' + (u.Nama_Pengguna || u.ID_Pengguna);
+    $('profKadStatus').innerHTML = '<span class="badge b-aktif">Aktif</span>';
+    $('profKadMeta').innerHTML = '<div><span>Peranan</span><b>' + esc(peranan) + '</b></div>';
+    $('maklumatProfilRingkas').innerHTML = medan('Nama Penuh', u.Nama_Penuh) + medan('ID Pengguna', u.Nama_Pengguna || u.ID_Pengguna) + medan('Alamat Emel', u.Emel) + medan('No. Telefon', u.No_Telefon) +
+      medan('Peranan', peranan) + (u.Peranan === 'Guru' ? medan('Kelas Seliaan', u.Kelas_Seliaan || 'Belum ditetapkan') : '');
+    $('profilTambahan').innerHTML = '';
     $('kadWA').style.display = u.Peranan === 'IbuBapa' ? 'block' : 'none';
-    $('bannerProfil').innerHTML = u.WajibTukarKL ? '<div class="kotak-nota"><b>Tindakan diperlukan:</b> Anda menggunakan kata laluan sementara. Sila tukar kata laluan untuk meneruskan.</div>' : '';
+    $('bannerProfil').innerHTML = u.WajibTukarKL ? '<div class="kotak-nota"><div class="kt-tajuk">Tindakan Diperlukan</div>Anda menggunakan kata laluan sementara. Sila tukar kata laluan untuk meneruskan.</div>' : '';
     bukaEditProfil(false);
-    tabProfil('akaun');
+    tabProfil(u.WajibTukarKL ? 'kl' : 'akaun');
+    if (u.WajibTukarKL) return;
+    api('dataSaya', { ringkas: true }, true).then(function (r) {
+      if (!r.ok) return;
+      const d = r.data;
+      const status = d.Status === 'Aktif' ? '<span class="badge b-aktif">Aktif</span>' : '<span class="badge b-gantung">' + esc(d.Status || '-') + '</span>';
+      $('profKadStatus').innerHTML = status;
+      $('profKadMeta').innerHTML = '<div><span>Peranan</span><b>' + esc(peranan) + '</b></div>' +
+        (u.Peranan === 'Guru' ? '<div><span>Kelas Seliaan</span><b>' + esc(d.Kelas_Seliaan || 'Belum ditetapkan') + '</b></div><div><span>Guru Bendahari</span><b>' + esc(d.Guru_Bendahari || 'Tidak') + '</b></div>' : '') +
+        '<div><span>Tarikh Daftar</span><b>' + esc(tarikhPendek(d.Tarikh_Daftar).substring(0, 10)) + '</b></div><div><span>Log Masuk Terakhir</span><b>' + esc(tarikhPendek(d.Log_Masuk_Terakhir)) + '</b></div>';
+      $('maklumatProfilRingkas').innerHTML = medan('Nama Penuh', d.Nama_Penuh) + medan('ID Pengguna', d.Nama_Pengguna) + medan('Alamat Emel', d.Emel) + medan('No. Telefon', d.No_Telefon) +
+        medan('Peranan', peranan) + medan('Status Akaun', d.Status) +
+        (u.Peranan === 'Guru' ? medan('Kelas Seliaan', d.Kelas_Seliaan || 'Belum ditetapkan') + medan('Guru Bendahari', d.Guru_Bendahari) : '') +
+        medan('Persetujuan Notis Privasi', d.Tarikh_Persetujuan ? 'Ya (' + String(d.Tarikh_Persetujuan).substring(0, 10) + ')' : '-') + medan('Versi Notis', d.Versi_Notis);
+      if (u.Peranan === 'IbuBapa') {
+        $('profilTambahan').innerHTML = '<h4>Anak Dipautkan</h4>' + (r.pelajarDipautkan.length ? '<div class="table-responsive"><table><thead><tr><th>No. Matrik</th><th>Nama</th><th>Tahun / Kelas</th><th>Status</th></tr></thead><tbody>' +
+          r.pelajarDipautkan.map(function (a) { return '<tr><td>' + esc(a.No_Matrik) + '</td><td>' + esc(a.Nama_Pelajar) + '</td><td>' + esc(a.Darjah) + ' ' + esc(a.Kelas) + '</td><td>' + esc(a.Status_Pelajar || '-') + '</td></tr>'; }).join('') + '</tbody></table></div>'
+          : '<p class="teks-kecil">Belum ada anak dipautkan. Sila hubungi pejabat sekolah.</p>');
+      }
+    });
   }
   function bukaEditProfil(buka) {
     const u = STATE.pengguna;
     if (buka) { $('profNama').value = u.Nama_Penuh || ''; $('profEmel').value = u.Emel || ''; $('profTel').value = String(u.No_Telefon || ''); }
     $('borangProfil').style.display = buka ? 'block' : 'none';
     $('barisProfil').style.display = buka ? 'none' : 'flex';
+    if (buka) tabProfil('akaun');
     if (buka) $('profNama').focus();
   }
   function kemasProfil(e) {
@@ -772,6 +813,7 @@
   }
   function tabProfil(t) {
     $('profilAkaun').style.display = t === 'akaun' ? '' : 'none';
+    $('profilKL').style.display = t === 'kl' ? '' : 'none';
     $('profilPrivasi').style.display = t === 'privasi' ? '' : 'none';
     document.querySelectorAll('#subTabProfil button').forEach(function (b) { b.classList.toggle('aktif', b.getAttribute('data-tab') === t); });
     if (t === 'privasi') muatDataSaya();
