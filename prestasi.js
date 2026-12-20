@@ -96,57 +96,92 @@
     });
   }
 
-  /* ===================== BUKU REKOD (CETAKAN A4) ===================== */
+  /* ===================== BUKU REKOD (CETAKAN A4) — reka bentuk v3.9.3 ===================== */
   const SUBJEK_REKOD = [
-    ['AQ', 'Tilawah Al-Quran', 'تلاوة القرآن'], ['AK', 'Akidah', 'عقيدة'], ['SR', 'Sirah', 'سيرة'], ['AD', 'Adab', 'أدب'], ['JW', 'Jawi dan Khat', 'جاوي دان خط'],
-    ['LQ', 'Bahasa Arab', 'بهاس عرب'], ['IB', 'Ibadah', 'عبادة'], ['PCHI', 'Penghayatan Cara Hidup Islam (PCHI)', 'PCHI'], ['AS', 'Amali Solat', 'عملي صلاة']];
-  function kepalaRekod(sekolah) {
-    return '<div class="kepala-rasmi kecil"><img class="rs-logo" src="' + esc(logoSumber()) + '" alt="Logo"><div class="kepala-teks"><div class="jawi-tajuk" lang="ar" dir="rtl">سكولة رندة إسلام السلام</div><div class="nama-latin">' + esc(sekolah.nama) + '</div></div></div>';
+    ['AS', 'Amali Solat', 'عملي صلاة'], ['PCHI', 'Penghayatan Cara Hidup Islam (PCHI)', 'ڤڠحياتن چارا هيدوڤ اسلام (PCHI)'], ['AQ', 'Al-Quran', 'القراءن'],
+    ['IB', 'Ibadah', 'عبادة'], ['AK', 'Akidah', 'عقيدة'], ['LQ', 'Bahasa Arab', 'اللغة العربية'], ['AKH', 'Akhlak', 'أخلاق'], ['SR', 'Sirah', 'سيرة'], ['AD', 'Adab', 'ادب']];
+  const KULIT_GAMBAR = 'kulit-buku-rekod.jpg', KULIT_W = 1206, KULIT_H = 1768;
+  /* Kedudukan petak dalam gambar kulit (piksel gambar asal). */
+  function petak(x1, y1, x2, y2) {
+    return 'left:' + (x1 / KULIT_W * 100).toFixed(2) + '%;top:' + (y1 / KULIT_H * 100).toFixed(2) + '%;width:' + ((x2 - x1) / KULIT_W * 100).toFixed(2) + '%;height:' + ((y2 - y1) / KULIT_H * 100).toFixed(2) + '%;';
   }
-  function halamanKulit(m, sekolah) {
-    const baris = []; for (let i = 0; i < 4; i++) baris.push('<tr><td>' + (i === 0 ? esc(m.Darjah) : '') + '</td><td>' + (i === 0 ? esc(m.Kelas) : '') + '</td><td>' + (i === 0 ? esc(m.Guru_Kelas) : '') + '</td></tr>');
-    return '<div class="halaman-a4 buku-rekod kulit">' + kepalaRekod(sekolah) + '<div class="kulit-tengah"><div class="jawi-besar" lang="ar" dir="rtl">ريكود ڤريستاسي مورید</div><h2>BUKU REKOD PRESTASI MURID</h2><p>KAFA Sekolah Rendah Islam As Salam</p></div>' +
-      '<div class="medan-rekod"><div><label>Nama Murid</label><span>' + esc(m.Nama_Pelajar) + '</span></div><div><label>No. MyKid</label><span>' + esc(m.No_MyKid) + '</span></div></div>' +
-      '<table class="jadual-hitam kulit-jadual"><thead><tr><th>Tahun</th><th>Kelas</th><th>Guru Kelas</th></tr></thead><tbody>' + baris.join('') + '</tbody></table></div>';
+  function halamanKulit(m, rekod) {
+    /* Sejarah kelas daripada rekod peperiksaan + kelas semasa (maksimum 5 baris). */
+    const kelas = [], ada = {};
+    (rekod || []).concat([{ Darjah: m.Darjah, Kelas: m.Kelas }]).forEach(function (r) {
+      const k = String(r.Darjah || '') + '|' + String(r.Kelas || '');
+      if (!r.Darjah || ada[k]) return; ada[k] = true; kelas.push({ Darjah: r.Darjah, Kelas: r.Kelas || '' });
+    });
+    const semasa = String(m.Darjah) + '|' + String(m.Kelas || '');
+    const ROW = [[1151, 1232], [1233, 1314], [1315, 1396], [1397, 1478], [1479, 1561]];
+    let isi = '<div class="kl-isi kl-nama" style="' + petak(148, 851, 816, 947) + '">' + esc(m.Nama_Pelajar) + '</div>' +
+      '<div class="kl-isi" style="' + petak(148, 951, 816, 1047) + '">' + esc(m.No_MyKid) + '</div>';
+    kelas.slice(-5).forEach(function (k, i) {
+      const y = ROW[i];
+      isi += '<div class="kl-isi" style="' + petak(820, y[0], 1044, y[1]) + '">' + esc(k.Darjah) + '</div>' +
+        '<div class="kl-isi kl-kelas" style="' + petak(657, y[0], 816, y[1]) + '">' + esc(k.Kelas) + '</div>' +
+        '<div class="kl-isi kl-kecil" style="' + petak(148, y[0], 653, y[1]) + '">' + ((String(k.Darjah) + '|' + String(k.Kelas)) === semasa ? esc(m.Guru_Kelas) : '') + '</div>';
+    });
+    return '<div class="halaman-a4 buku-rekod kulit-baru"><div class="kulit-bingkai"><img class="kulit-latar" src="' + KULIT_GAMBAR + '" alt="Kulit Buku Rekod Prestasi Murid">' + isi + '</div></div>';
   }
-  function halamanMaklumat(m, sekolah) {
-    const alamat = String(m.Alamat || '').toUpperCase();
-    return '<div class="halaman-a4 buku-rekod maklumat">' + kepalaRekod(sekolah) + '<div class="foto-murid"><span>Gambar</span></div><h3 class="tajuk-garis"><span lang="ar">معلومت مورید</span><br><small>MAKLUMAT MURID</small></h3>' +
-      '<table class="jadual-hitam maklumat-jadual"><tbody><tr><th>Nama Murid</th><td>' + esc(m.Nama_Pelajar) + '</td></tr><tr><th>Nombor MyKid</th><td>' + esc(m.No_MyKid) + '</td></tr><tr><th>Tarikh Lahir</th><td>' + esc(tarikhPanjang(m.Tarikh_Lahir)) + '</td></tr>' +
-      '<tr><th rowspan="3">Alamat</th><td>' + esc(alamat.substring(0, 70)) + '</td></tr><tr><td>' + esc(alamat.substring(70, 140)) + '</td></tr><tr><td>' + esc(alamat.substring(140)) + '</td></tr>' +
-      '<tr><th>Nama Bapa / Penjaga</th><td>' + esc(m.Nama_Bapa || m.Nama_Penjaga) + '</td></tr><tr><th>Nama Ibu / Penjaga</th><td>' + esc(m.Nama_Ibu) + '</td></tr><tr><th>Nombor Telefon</th><td>' + esc(m.No_Tel_Penjaga) + '</td></tr></tbody></table></div>';
+  const OMBAK_ATAS = '<svg class="ombak ombak-atas" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H600V70C520 20 440 10 360 50S180 150 90 120 0 90 0 90Z" fill="#dedede"/><path d="M0 0H600V30C500 0 430 30 340 70S160 130 60 100 0 60 0 60Z" fill="#ececec"/></svg>';
+  const OMBAK_BAWAH = '<svg class="ombak ombak-bawah" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 220H600V20C540 80 470 120 380 120S200 60 110 110 0 200 0 200Z" fill="#e3e3e3"/><path d="M0 220H600V110C520 150 450 175 350 170S170 140 80 175 0 220 0 220Z" fill="#d6d6d6"/></svg>';
+  function halamanMaklumat(m) {
+    /* Pecah alamat kepada 3 baris ikut perkataan (tidak memotong perkataan). */
+    const al = ['', '', ''];
+    String(m.Alamat || '').toUpperCase().split(/\s+/).filter(Boolean).forEach(function (w) {
+      let i = 0; while (i < 2 && al[i] && (al[i] + ' ' + w).length > 32) i++;
+      if (i === 0 && al[1]) i = al[2] ? 2 : 1; if (i === 1 && al[2]) i = 2;
+      al[i] = al[i] ? al[i] + ' ' + w : w;
+    });
+    const v = function (n) { return '<bdi dir="ltr">' + esc(n) + '</bdi>'; };
+    const b = function (label, nilai) { return '<tr><th>' + label + '</th><td><span class="titik2">:</span>' + v(nilai) + '</td></tr>'; };
+    return '<div class="halaman-a4 buku-rekod maklumat-baru">' + OMBAK_ATAS + OMBAK_BAWAH + '<div class="mb-isi">' +
+      '<div class="foto-murid-baru"></div><h3 class="mb-tajuk" lang="ar" dir="rtl">معلومت موريد</h3>' +
+      '<table class="mb-jadual" dir="rtl"><tbody>' +
+      b('نام موريد', m.Nama_Pelajar) + b('نومبور <span class="rumi">MYKID</span>', m.No_MyKid) + b('تاريخ لاهير', tarikhPanjang(m.Tarikh_Lahir)) +
+      '<tr><th rowspan="3" class="atas">علامت</th><td><span class="titik2">:</span>' + v(al[0]) + '</td></tr><tr><td class="ruang">' + v(al[1]) + '</td></tr><tr><td class="ruang">' + v(al[2]) + '</td></tr>' +
+      b('نام باڤ / ڤنجاڬ', m.Nama_Bapa || m.Nama_Penjaga) + b('نام ايبو / ڤنجاڬ', m.Nama_Ibu) + b('نومبور تيليفون', m.No_Tel_Penjaga) +
+      '</tbody></table></div></div>';
   }
-  function halamanRekod(m, rek, sekolah) {
+  function halamanRekod(m, rek) {
     const peta = {};
     rek.Subjek.forEach(function (s) { peta[String(s.Kod).replace(/^UPKK-/, '')] = s; });
-    const guna = {};
-    const baris = SUBJEK_REKOD.map(function (b, i) {
-      const s = peta[b[0]]; if (s) guna[b[0]] = true;
-      return '<tr><td class="c">' + (i + 1) + '</td><td><b>' + esc(b[1]) + '</b> <span class="jawi-kecil" lang="ar">' + esc(b[2]) + '</span></td><td class="c">' + (s ? esc(s.Markah) : '') + '</td><td class="c"><b>' + (s ? esc(s.Gred) : '') + '</b></td><td class="titik">' + (i === 0 && rek.Ulasan ? esc(rek.Ulasan) : '') + '</td></tr>';
+    const guna = {}, senarai = [];
+    SUBJEK_REKOD.forEach(function (b) { const s = peta[b[0]]; if (s) guna[b[0]] = true; senarai.push({ nama: b[2], s: s }); });
+    Object.keys(peta).filter(function (k) { return !guna[k]; }).forEach(function (k) { senarai.push({ nama: peta[k].Nama, s: peta[k], rumi: true }); });
+    const nBaris = senarai.length + 4; /* kepala + subjek + 3 jumlah */
+    const ulasan = '<td class="rk-ulasan" rowspan="' + nBaris + '"><div class="rk-label">اولسن ڬورو :</div><div class="rk-ulasan-teks" dir="ltr">' + esc(rek.Ulasan || '') + '</div>' +
+      '<div class="rk-titik">' + new Array(10).join('<i></i>') + '</div></td>';
+    let baris = '<tr class="rk-kepala"><th colspan="2">مات ڤلاجرن</th><th>مرکه</th><th>ڬريد</th>' + ulasan + '</tr>';
+    senarai.forEach(function (x, i) {
+      baris += '<tr class="rk-subjek"><td class="rk-bil">' + (i + 1) + '</td><td class="rk-nama"' + (x.rumi ? ' dir="ltr"' : '') + '>' + esc(x.nama) + '</td><td class="c">' + (x.s ? esc(x.s.Markah) : '') + '</td><td class="c"><b>' + (x.s ? esc(x.s.Gred) : '') + '</b></td></tr>';
     });
-    Object.keys(peta).filter(function (k) { return !guna[k]; }).forEach(function (k, j) {
-      const s = peta[k];
-      baris.push('<tr><td class="c">' + (SUBJEK_REKOD.length + j + 1) + '</td><td><b>' + esc(s.Nama) + '</b></td><td class="c">' + esc(s.Markah) + '</td><td class="c"><b>' + esc(s.Gred) + '</b></td><td class="titik"></td></tr>');
-    });
-    const tarikh = rek.Tarikh_Mula ? tarikhPanjang(rek.Tarikh_Mula).replace(/^\d+\s/, '') : String(rek.Tahun);
+    const peratus = rek.Purata === null || rek.Purata === undefined || isNaN(Number(rek.Purata)) ? '' : Math.round(Number(rek.Purata)) + '%' + (rek.Gred ? ' (' + esc(rek.Gred) + ')' : '');
+    baris += '<tr class="rk-jumlah"><td colspan="2" class="rk-label-baris">جوملە مرکه</td><td colspan="2" class="c" dir="ltr"><b>' + (rek.JumlahPenuh ? n0(rek.Jumlah) + ' / ' + n0(rek.JumlahPenuh) : '') + '</b></td></tr>' +
+      '<tr class="rk-jumlah"><td colspan="2" class="rk-label-baris">ڤراتوس</td><td colspan="2" class="c" dir="ltr"><b>' + peratus + '</b></td></tr>' +
+      '<tr class="rk-jumlah"><td colspan="2" class="rk-label-baris">كدودوقن دالم كلس</td><td colspan="2" class="c" dir="ltr"><b>' + (rek.Kedudukan ? esc(rek.Kedudukan) + ' / ' + esc(rek.JumlahPelajar) : '') + '</b></td></tr>';
     const keputusan = rek.Lulus === true ? 'LULUS' : rek.Lulus === false ? 'PERLU BIMBINGAN' : '';
-    return '<div class="halaman-a4 buku-rekod rekod">' + kepalaRekod(sekolah) + '<h3 class="tajuk-garis"><span lang="ar">ريكود ڤريستاسي مورید</span><br><small>REKOD PRESTASI MURID - ' + esc(m.Nama_Pelajar) + '</small></h3>' +
-      '<div class="medan-dua"><div><label>Keputusan Peperiksaan :</label><b>' + esc(rek.Peperiksaan) + (rek.Status_Sesi !== 'Diterbitkan' ? ' (sementara)' : '') + '</b></div><div><label>Bulan / Tahun :</label><b>' + esc(tarikh) + (new RegExp(String(rek.Tahun)).test(String(tarikh)) ? '' : ' ' + esc(rek.Tahun)) + '</b></div></div>' +
-      '<table class="jadual-hitam rekod-jadual"><thead><tr><th style="width:6%;">Bil</th><th>Mata Pelajaran</th><th style="width:11%;">Markah (' + esc(rek.MarkahPenuh) + ')</th><th style="width:9%;">Gred</th><th style="width:30%;">Ulasan Guru</th></tr></thead><tbody>' + baris.join('') + '</tbody>' +
-      '<tfoot><tr><td></td><td><b>Jumlah Markah</b></td><td colspan="3" class="c"><b>' + (rek.JumlahPenuh ? n0(rek.Jumlah) + ' / ' + n0(rek.JumlahPenuh) : '-') + '</b></td></tr>' +
-      '<tr><td></td><td><b>Peratus</b></td><td colspan="3" class="c"><b>' + (rek.Purata === null || rek.Purata === undefined || isNaN(Number(rek.Purata)) ? '-' : Math.round(Number(rek.Purata)) + ' %') + '</b>&nbsp;&nbsp; Gred: <b>' + esc(rek.Gred || '-') + '</b></td></tr>' +
-      '<tr><td></td><td><b>Kedudukan dalam Kelas</b></td><td colspan="3" class="c"><b>' + (rek.Kedudukan ? esc(rek.Kedudukan) + ' / ' + esc(rek.JumlahPelajar) : '-') + '</b></td></tr>' +
-      '<tr><td></td><td><b>Keputusan</b></td><td colspan="3" class="c"><b>' + keputusan + '</b></td></tr></tfoot></table>' +
-      '<div class="kotak-tt"><div><span>Tandatangan Guru Kelas</span></div><div><span>Tandatangan Ketua Guru</span></div><div><span>Tandatangan Waris</span></div></div></div>';
+    baris += '<tr class="rk-keputusan"><td colspan="2" class="rk-label-baris">كڤوتوسن</td><td colspan="3" class="c" dir="ltr"><b>' + keputusan + '</b></td></tr>' +
+      '<tr class="rk-tt"><td colspan="2" class="rk-label-baris">تنداتاڠن ڬورو كلس</td><td colspan="3"></td></tr>' +
+      '<tr class="rk-tt"><td colspan="2" class="rk-label-baris">تنداتاڠن كتوا ڬورو</td><td colspan="3"></td></tr>' +
+      '<tr class="rk-tt"><td colspan="2" class="rk-label-baris">تنداتاڠن واريث</td><td colspan="3"></td></tr>';
+    const tarikh = rek.Tarikh_Mula ? tarikhPanjang(rek.Tarikh_Mula).replace(/^\d+\s/, '') : String(rek.Tahun);
+    const bulanTahun = tarikh + (new RegExp(String(rek.Tahun)).test(String(tarikh)) ? '' : ' ' + rek.Tahun);
+    return '<div class="halaman-a4 buku-rekod rekod-baru"><h3 class="rk-tajuk" lang="ar" dir="rtl">ريكود ڤريستاسي موريد</h3>' +
+      '<table class="rk-jadual" dir="rtl"><colgroup><col style="width:7.6%"><col style="width:42.4%"><col style="width:9%"><col style="width:7%"><col style="width:34%"></colgroup><tbody>' +
+      '<tr class="rk-atas"><td colspan="2"><div class="rk-label">كڤوتوسن ڤڤريقساٴن :</div><div class="rk-nilai" dir="ltr">' + esc(rek.Peperiksaan) + (rek.Status_Sesi && rek.Status_Sesi !== 'Diterbitkan' ? ' (sementara)' : '') + '</div></td>' +
+      '<td colspan="3"><div class="rk-label">بولن / تاهون :</div><div class="rk-nilai" dir="ltr">' + esc(bulanTahun) + '</div></td></tr>' +
+      baris + '</tbody></table><div class="rk-kaki" dir="ltr">' + esc(m.Nama_Pelajar) + ' &middot; ' + esc(rek.Darjah || m.Darjah) + ' ' + esc(rek.Kelas || m.Kelas || '') + '</div></div>';
   }
   function cetakBuku(ids) {
     api('dataRekodMurid', { ids: ids }).then(function (r) {
       if (!r.ok) return notif(r.mesej, 'ralat', 8000);
       let h = '';
       r.data.forEach(function (d) {
-        h += halamanKulit(d.murid, r.sekolah) + halamanMaklumat(d.murid, r.sekolah);
-        if (!d.rekod.length) h += '<div class="halaman-a4 buku-rekod rekod"><div class="kosong-blok">Belum ada keputusan peperiksaan untuk ' + esc(d.murid.Nama_Pelajar) + '.</div></div>';
-        d.rekod.forEach(function (rek) { h += halamanRekod(d.murid, rek, r.sekolah); });
+        h += halamanKulit(d.murid, d.rekod) + halamanMaklumat(d.murid);
+        if (!d.rekod.length) h += '<div class="halaman-a4 buku-rekod rekod-baru"><div class="kosong-blok">Belum ada keputusan peperiksaan untuk ' + esc(d.murid.Nama_Pelajar) + '.</div></div>';
+        d.rekod.forEach(function (rek) { h += halamanRekod(d.murid, rek); });
       });
       S.cetak(h, 'Buku Rekod Prestasi Murid (' + r.data.length + ' pelajar)');
     });
