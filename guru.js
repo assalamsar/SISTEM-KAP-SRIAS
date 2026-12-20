@@ -53,7 +53,7 @@
     });
     $('tbodyGuru').innerHTML = senarai.map(function (g) {
       const bolehUbah = g.Status === 'Aktif';
-      return '<tr><td><b>' + esc(g.Nama_Penuh) + '</b><br><span class="teks-kecil">ID: ' + esc(g.Nama_Pengguna) + '</span></td>' +
+      return '<tr><td><b>' + esc(g.Nama_Penuh) + '</b>' + (g.Bendahari ? ' <span class="badge b-aktif">Guru Bendahari</span>' : '') + '<br><span class="teks-kecil">ID: ' + esc(g.Nama_Pengguna) + '</span></td>' +
         '<td>' + esc(g.Emel || '-') + '<br><span class="teks-kecil">' + esc(g.No_Telefon || '-') + '</span></td>' +
         '<td>' + S.badgeStatus(g.Status) + '</td>' +
         '<td><select class="form-control pilih-kelas-guru" data-id="' + esc(g.ID_Pengguna) + '" data-asal="' + esc(g.Kelas_Seliaan || '') + '"' + (bolehUbah ? '' : ' disabled') + ' aria-label="Kelas seliaan ' + esc(g.Nama_Penuh) + '">' + pilihanKelas(g) + '</select>' +
@@ -152,6 +152,7 @@
     $('grStatus').value = baharu || g.Status !== 'Digantung' ? 'Aktif' : 'Digantung';
     $('grKelas').innerHTML = pilihanKelas(g || { ID_Pengguna: '', Kelas_Seliaan: '' });
     $('grSetSemula').checked = false;
+    $('grBendahari').checked = !baharu && !!g.Bendahari;
     $('grKotakSetSemula').style.display = baharu ? 'none' : 'block';
     $('grBantuanBaharu').style.display = baharu ? 'block' : 'none';
     S.bukaModal('modalGuru');
@@ -174,7 +175,7 @@
     const d = {
       ID_Pengguna: $('grId').value, Nama_Penuh: $('grNama').value.trim().toUpperCase(), Nama_Pengguna: $('grIdLogin').value.trim().toUpperCase(),
       Emel: $('grEmel').value.trim().toLowerCase(), No_Telefon: S.digit($('grTel').value), Status: $('grStatus').value,
-      Kelas_Seliaan: $('grKelas').value, Set_Semula_KL: $('grSetSemula').checked
+      Kelas_Seliaan: $('grKelas').value, Set_Semula_KL: $('grSetSemula').checked, Bendahari: $('grBendahari').checked
     };
     if (d.Nama_Penuh.length < 3) return notif('Nama penuh guru adalah wajib.', 'ralat');
     if (!d.Nama_Pengguna) return notif('ID Pengguna (log masuk) adalah wajib.', 'ralat');
