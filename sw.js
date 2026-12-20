@@ -1,7 +1,7 @@
 /* Service worker SRIAS: cache aset statik sahaja. Panggilan API tidak pernah disimpan. */
-const VERSI_CACHE = 'srias-v3.8.0';
+const VERSI_CACHE = 'srias-v3.9.0';
 const ASET = [
-  './', './index.html', './config.js', './app.css', './app.js', './kandungan.js', './yuran.js', './notifikasi.js', './peperiksaan.js', './importfail.js', './prestasi.js', './guru.js', './naikkelas.js',
+  './', './index.html', './config.js', './app.css', './app.js', './kandungan.js', './yuran.js', './notifikasi.js', './peperiksaan.js', './importfail.js', './prestasi.js', './guru.js', './naikkelas.js', './kewangan.js',
   './logo.png', './manifest.webmanifest', './icon-192.png', './icon-512.png', './favicon-32.png'
 ];
 
