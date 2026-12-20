@@ -593,3 +593,81 @@ td { padding: 13px 14px; }
 }
 
 .profil-grid .card { margin-bottom: 22px; }
+
+/* ===== Versi 3.9.0: kotak maklumat formal ===== */
+.kotak-info, .kotak-nota { background: #fff; color: var(--teks); border: 1px solid var(--sempadan); border-left: 4px solid var(--utama); border-radius: 8px; padding: 12px 16px; font-size: .92rem; line-height: 1.6; margin-bottom: 14px; box-shadow: none; }
+.kotak-nota { border-left-color: var(--aksen); background: #fffdfd; }
+.kotak-info .kt-tajuk, .kotak-nota .kt-tajuk { font-family: var(--fon-tajuk); font-weight: 700; font-size: .8rem; letter-spacing: .6px; text-transform: uppercase; color: var(--utama-tua); margin-bottom: 4px; }
+.kotak-nota .kt-tajuk { color: var(--aksen-gelap); }
+.kotak-info ul, .kotak-nota ul, .kotak-info ol, .kotak-nota ol { margin: 2px 0 0 18px; padding: 0; }
+.kotak-info li, .kotak-nota li { margin: 2px 0; }
+.kotak-info b, .kotak-nota b { color: var(--utama-gelap); }
+
+/* ===== Maklumat pembayaran yuran (ibu bapa) ===== */
+.kad-bayar { border: 1px solid var(--sempadan); border-radius: 10px; overflow: hidden; margin-bottom: 18px; background: #fff; }
+.kad-bayar-kepala { background: var(--utama-tua); color: #fff; padding: 10px 16px; font-family: var(--fon-tajuk); font-weight: 700; letter-spacing: .8px; font-size: .9rem; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.kad-bayar-kepala .btn { background: rgba(255,255,255,.14); color: #fff; border-color: rgba(255,255,255,.5); }
+.jadual-bank { width: 100%; border-collapse: collapse; }
+.jadual-bank th { width: 34%; text-align: left; background: #faf8fc; color: var(--teks-sekunder); font-size: .78rem; letter-spacing: .5px; text-transform: uppercase; font-weight: 700; border-bottom: 1px solid var(--sempadan); padding: 11px 16px; }
+.jadual-bank td { border-bottom: 1px solid var(--sempadan); padding: 11px 16px; font-weight: 600; }
+.jadual-bank tr:last-child th, .jadual-bank tr:last-child td { border-bottom: 0; }
+.jadual-bank .no-akaun { font-family: Consolas, "Courier New", monospace; font-size: 1.05rem; letter-spacing: 1px; margin-right: 10px; }
+.kad-bayar-isi { padding: 14px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; border-top: 1px solid var(--sempadan); }
+.kad-bayar-isi h4 { font-size: .85rem; text-transform: uppercase; letter-spacing: .6px; color: var(--utama-tua); margin-bottom: 6px; }
+.kad-bayar-isi ol { margin-left: 18px; font-size: .9rem; line-height: 1.7; }
+.nota-tunai { font-size: .9rem; line-height: 1.6; border-left: 3px solid var(--aksen); padding-left: 12px; }
+@media (max-width: 700px) { .kad-bayar-isi { grid-template-columns: 1fr; } .jadual-bank th { width: 40%; } }
+.bar-tapis { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.bar-tapis .form-control { width: auto; padding: 8px 12px; }
+.bar-jumlah { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--utama-gelap); color: #fff; padding: 12px 16px; border-radius: 10px; margin-top: 12px; }
+.bar-jumlah b { font-size: 1.15rem; }
+.bar-jumlah .btn { background: #fff; color: var(--utama-tua); }
+.bar-jumlah .btn:disabled { opacity: .5; }
+tr.dipilih td { background: #f6f0fb; }
+.sel-tanda { width: 20px; height: 20px; accent-color: var(--utama); cursor: pointer; }
+.input-rm { width: 110px !important; padding: 6px 8px !important; text-align: right; }
+.label-baru { font-size: .72rem; color: var(--utama); font-weight: 700; display: block; }
+.senarai-item-bayar { max-height: 240px; overflow: auto; border: 1px solid var(--sempadan); border-radius: 8px; margin-bottom: 12px; }
+.senarai-item-bayar table { font-size: .88rem; }
+.senarai-item-bayar td, .senarai-item-bayar th { padding: 8px 10px; }
+.jumlah-modal { display: flex; justify-content: space-between; font-weight: 700; padding: 10px 12px; background: #faf8fc; border: 1px solid var(--sempadan); border-radius: 8px; margin-bottom: 12px; }
+.kadar-edit { width: 110px; padding: 6px 8px; border: 1px solid var(--sempadan); border-radius: 6px; text-align: right; font-weight: 700; font-family: inherit; }
+.kadar-edit:focus { outline: 2px solid var(--utama-cerah); border-color: var(--utama-cerah); }
+.kadar-edit.berubah { background: #fff7e6; border-color: #d4a017; }
+
+/* ===== Buku Tunai ===== */
+.jadual-bt td.rm, .jadual-bt th.rm { text-align: right; white-space: nowrap; }
+.jadual-bt tr.batal td { color: #9a8fa5; text-decoration: line-through; }
+.jadual-bt tr.batal td:last-child, .jadual-bt tr.batal td:nth-last-child(2) { text-decoration: none; }
+.jadual-bt tr.baris-awal td, .jadual-bt tr.baris-akhir td { background: #faf8fc; font-weight: 700; }
+.lencana-sumber { font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--sempadan); white-space: nowrap; }
+.lencana-sumber.auto { background: var(--utama-lembut); color: var(--utama-tua); }
+.lencana-sumber.manual { background: #f1eef4; color: #3d3347; }
+.lencana-sumber.laras { background: var(--aksen-lembut); color: var(--aksen-gelap); }
+
+/* ===== Profil (gaya profil pegawai) ===== */
+.profil-susun { display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+.profil-kad { background: #fff; border: 1px solid var(--sempadan); border-radius: 14px; overflow: hidden; text-align: center; }
+.profil-kulit { height: 92px; background: linear-gradient(135deg, var(--utama-gelap), var(--utama) 60%, var(--aksen)); }
+.profil-avatar { width: 104px; height: 104px; border-radius: 50%; margin: -54px auto 10px; background: var(--utama-lembut); border: 4px solid #fff; box-shadow: 0 4px 14px rgba(42,15,61,.2); display: flex; align-items: center; justify-content: center; font-family: var(--fon-tajuk); font-size: 2.1rem; font-weight: 700; color: var(--utama-tua); }
+.profil-nama { font-family: var(--fon-tajuk); font-size: 1.1rem; font-weight: 700; padding: 0 16px; line-height: 1.35; }
+.profil-peranan { color: var(--teks-sekunder); font-size: .9rem; margin: 4px 0 10px; }
+.profil-id { display: inline-block; font-family: Consolas, monospace; font-size: .85rem; background: #f6f3fa; border: 1px solid var(--sempadan); border-radius: 6px; padding: 3px 10px; margin-bottom: 12px; }
+.profil-meta { text-align: left; border-top: 1px solid var(--sempadan); padding: 12px 18px; font-size: .86rem; }
+.profil-meta div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; }
+.profil-meta span { color: var(--teks-sekunder); }
+.profil-meta b { text-align: right; }
+.profil-kad .baris-btn { justify-content: center; padding: 0 16px 16px; }
+.profil-panel { background: #fff; border: 1px solid var(--sempadan); border-radius: 14px; overflow: hidden; }
+.profil-panel .sub-tab { margin: 0; padding: 12px 16px 0; border-bottom: 1px solid var(--sempadan); gap: 0; }
+.profil-panel .sub-tab button { border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; padding: 10px 16px; color: var(--teks-sekunder); }
+.profil-panel .sub-tab button.aktif { background: none; color: var(--utama-tua); border-bottom-color: var(--utama); }
+.profil-isi { padding: 20px 22px; }
+.profil-isi h4 { font-size: .95rem; color: var(--utama-tua); margin: 4px 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--sempadan); }
+.grid-medan { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin-bottom: 16px; }
+.medan-papar label { display: block; font-size: .76rem; font-weight: 700; color: var(--teks-sekunder); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
+.medan-papar div { background: #faf8fc; border: 1px solid var(--sempadan); border-radius: 8px; padding: 9px 12px; min-height: 40px; font-weight: 600; word-break: break-word; }
+@media (max-width: 860px) { .profil-susun { grid-template-columns: 1fr; } .grid-medan { grid-template-columns: 1fr; } }
+.jadual-bt td:nth-child(1), .jadual-bt td:nth-child(2) { white-space: nowrap; }
+.jadual-bt td:nth-child(3) { min-width: 280px; }
+.jadual-bt td:last-child { white-space: nowrap; }
