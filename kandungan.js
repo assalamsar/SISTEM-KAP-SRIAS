@@ -203,6 +203,11 @@ ${blokDPO(info, false)}`;
     ['Bagaimana pentadbir menetapkan guru kelas?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Pilih kelas seliaan bagi guru dan tekan Simpan, atau gunakan bahagian Guru Kelas Mengikut Kelas. Guru perlu log masuk semula selepas kelasnya ditukar.'],
     ['Bagaimana menambah, mengedit atau memadam guru?', 'Admin pergi ke Pentadbiran, kemudian Maklumat Guru. Tekan + Tambah Guru untuk guru baharu (kata laluan sementara dipaparkan sekali sahaja), Edit untuk mengubah maklumat, atau Padam untuk memadam akaun. Bagi guru yang bercuti, tukar status kepada Digantung.'],
     ['Bagaimana menaikkan kelas pelajar pada akhir tahun?', 'Admin pergi ke Pentadbiran, kemudian Naik Kelas Akhir Tahun. Kunci semua sesi peperiksaan tahun ini, semak kelas baharu bagi setiap kelas, kecualikan pelajar yang mengulang darjah, kemudian tekan Jalankan Naik Kelas. Sandaran dibuat secara automatik.'],
+    ['Bagaimana ibu bapa membayar beberapa yuran sekali gus?', 'Buat satu pindahan ke akaun sekolah, kemudian di halaman Yuran dan Resit tandakan item yang dibayar, tekan Bayar Sekarang dan muat naik bukti pindahan. Resit rasmi dikeluarkan selepas pengesahan.'],
+    ['Bolehkah yuran dibayar secara tunai?', 'Boleh. Serahkan wang tunai kepada guru kelas atau pentadbir. Guru merekod bayaran di halaman Kutipan Tunai Kelas dan resit rasmi dikeluarkan serta-merta.'],
+    ['Siapakah Guru Bendahari?', 'Guru yang ditetapkan oleh Admin di Maklumat Guru. Guru Bendahari boleh merekod kutipan semua kelas, mengesahkan bayaran ibu bapa dan mengurus Buku Tunai.'],
+    ['Apakah Buku Tunai?', 'Rekod wang masuk dan keluar sekolah bagi tujuan audit. Bayaran yuran yang disahkan dicatat secara automatik; perbelanjaan dan penerimaan lain direkod secara manual. Entri tidak dipadam, hanya dibatalkan dengan sebab.'],
+    ['Apa berlaku jika kadar yuran diubah?', 'Bil sedia ada yang menggunakan kadar lama dikemas kini kepada kadar baharu, dan guru serta ibu bapa terus melihat jumlah baharu. Bil yang telah diubah secara khusus dikekalkan.'],
     ['Adakah keputusan peperiksaan tahun lepas masih boleh dilihat selepas naik kelas?', 'Ya. Semua keputusan lama kekal mengikut kelas dan kedudukan pada masa peperiksaan. Ibu bapa boleh melihat dan mencetaknya melalui Keputusan Peperiksaan dan Prestasi, termasuk selepas anak tamat sekolah.'],
     ['Bagaimana melihat markah keseluruhan dan kedudukan pelajar?', 'Pergi ke Peperiksaan, kemudian Markah Keseluruhan. Pilih peperiksaan dan darjah, kemudian tekan Papar. Jadual menunjukkan kedudukan dalam kelas dan dalam darjah, dan boleh dicetak atau dimuat turun sebagai fail Excel.'],
     ['Siapa yang boleh melihat maklumat anak saya?', 'Hanya anda sebagai ibu bapa / penjaga yang dipautkan, guru kelas berkaitan dan pentadbir sekolah.'],
@@ -224,6 +229,16 @@ ${blokDPO(info, false)}`;
     const v = esc((info && info.versi) || '');
     return `
 <div class="kotak-nota"><strong>Versi sistem:</strong> ${v}<br><strong>Tarikh keluaran:</strong> ${esc((info && info.tarikhVersi) || '')}<br><strong>Versi Notis Privasi:</strong> ${esc((info && info.versiNotis) || '')}</div>
+<h4>Versi 3.9.0</h4>
+<ul>
+<li>Halaman Yuran ibu bapa disusun semula: jadual Maklumat Pembayaran Yuran (Bank, No. Akaun dengan butang Salin, Nama Akaun), Cara Pembayaran dan nota bayaran tunai.</li>
+<li>Ibu bapa menandakan &#9989; beberapa item yuran sekali gus, jumlah dikira automatik, dan satu bukti pindahan dihantar. Item yuran mengikut darjah setiap anak.</li>
+<li>Kadar yuran boleh diedit terus pada Senarai Yuran. Jumlah keseluruhan dikira semula dan bil sedia ada dikemas kini untuk guru dan ibu bapa.</li>
+<li>Bil tersalah isi boleh dibetulkan (jumlah, item, tahun, bulan) atau dipadam.</li>
+<li>Bayaran tunai melalui guru kelas (kelas sendiri) dan Guru Bendahari (semua kelas), dengan resit rasmi gabungan.</li>
+<li>Modul Kewangan: peranan Guru Bendahari dan Buku Tunai (entri automatik daripada bayaran, entri manual, pindahan tunai ke bank, cetak dan CSV).</li>
+<li>Halaman Profil baharu bagi semua pengguna dan kotak maklumat yang lebih kemas dan formal.</li>
+</ul>
 <h4>Versi 3.8.0</h4>
 <ul>
 <li>Naik Kelas Akhir Tahun (Admin): naikkan semua pelajar ke darjah seterusnya sekali gus, dengan pratonton, pengecualian individu (ulang darjah, tamat, berpindah), sandaran automatik dan pilihan untuk membatalkan.</li>
