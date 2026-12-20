@@ -25,8 +25,8 @@
   function gredDaripada(m, skala) { for (let i = 0; i < skala.length; i++) { if (m >= skala[i].Markah_Min - 1e-9) return skala[i]; } return skala[skala.length - 1]; }
 
   /* ===================== SLIP (A4) ===================== */
-  const URUTAN_SUBJEK = ['AS', 'UPKK-AS', 'PCHI', 'UPKK-PCHI', 'AQ', 'UPKK-AQ', 'IB', 'AK', 'JW', 'UPKK-JW', 'LQ', 'UPKK-LQ', 'AD', 'UPKK-AD', 'SR', 'UPKK-SR'];
-  const JAWI_LALAI = { AS: 'عملي صلاة', PCHI: 'PCHI', AQ: 'القرآن', IB: 'عبادة', AK: 'عقيدة', JW: 'جاوي', LQ: 'لغة العربية', AD: 'أخلاق', SR: 'سيرة' };
+  const URUTAN_SUBJEK = ['AS', 'UPKK-AS', 'PCHI', 'UPKK-PCHI', 'AQ', 'UPKK-AQ', 'IB', 'UPKK-IB', 'AK', 'UPKK-AK', 'LQ', 'UPKK-LQ', 'AKH', 'UPKK-AKH', 'SR', 'UPKK-SR', 'AD', 'UPKK-AD'];
+  const JAWI_LALAI = { AS: 'عملي صلاة', PCHI: 'PCHI', AQ: 'القراءن', IB: 'عبادة', AK: 'عقيدة', LQ: 'اللغة العربية', AKH: 'أخلاق', SR: 'سيرة', AD: 'ادب', JW: 'جاوي' };
   function susunSubjek(senarai) {
     const idx = function (k) { const i = URUTAN_SUBJEK.indexOf(k); return i < 0 ? 99 : i; };
     return senarai.slice().sort(function (a, b) { return idx(a.Kod) - idx(b.Kod); });
