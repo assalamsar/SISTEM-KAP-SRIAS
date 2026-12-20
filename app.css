@@ -691,3 +691,57 @@ tr.dipilih td { background: #f6f0fb; }
 .buku-rekod .jadual-hitam { margin-left: auto; margin-right: auto; }
 .buku-rekod:not(.kulit) .kepala-rasmi { gap: 4px; }
 .buku-rekod:not(.kulit) .kepala-rasmi .rs-logo { width: 54px; height: 54px; }
+
+/* =====================================================================
+   v3.9.3: BUKU REKOD PRESTASI MURID — reka bentuk baharu (kulit, maklumat, rekod)
+   ===================================================================== */
+.buku-rekod { --fon-jawi: "Amiri", "Scheherazade New", "Traditional Arabic", "Noto Naskh Arabic", "Times New Roman", serif; }
+.buku-rekod.kulit-baru { padding: 0; }
+.kulit-bingkai { position: relative; width: 187mm; max-width: 100%; margin: 0 auto; line-height: 1.2; }
+.kulit-latar { display: block; width: 100%; height: auto; }
+.kl-isi { position: absolute; display: flex; align-items: center; justify-content: center; text-align: center; padding: 0 2%; box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; font-weight: 700; font-size: 12.5pt; color: #111; overflow: hidden; }
+.kl-isi.kl-nama { font-size: 13pt; }
+.kl-isi.kl-kecil { font-size: 11pt; }
+.maklumat-baru, .rekod-baru { position: relative; min-height: 277mm; overflow: hidden; }
+.ombak { position: absolute; left: 0; width: 100%; z-index: 0; pointer-events: none; }
+.ombak-atas { top: 0; height: 48mm; }
+.ombak-bawah { bottom: 0; height: 70mm; }
+.mb-isi { position: relative; z-index: 1; }
+.foto-murid-baru { width: 40mm; height: 50mm; border: 1.5px solid #222; background: #fff; margin: 24mm auto 16mm; }
+.mb-tajuk { text-align: center; font-family: var(--fon-jawi); font-size: 26pt; font-weight: 700; margin: 0 0 14mm; text-decoration: underline; text-underline-offset: 10px; text-decoration-thickness: 2px; }
+.mb-jadual { width: 100%; border-collapse: collapse; border: 1.2px solid #333; }
+.mb-jadual th, .mb-jadual td { border: 1.2px solid #333; height: 15mm; background: transparent; color: #111; text-transform: none; letter-spacing: 0; }
+.mb-jadual th { width: 24%; text-align: right; padding: 0 12px; font-family: var(--fon-jawi); font-size: 15pt; font-weight: 700; }
+.mb-jadual th.atas { vertical-align: top; padding-top: 12px; }
+.mb-jadual th .rumi { font-family: Arial, Helvetica, sans-serif; font-size: 11pt; }
+.mb-jadual td { text-align: right; padding: 0 12px; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; font-weight: 700; }
+.mb-jadual td.ruang { height: 12mm; padding-right: 34px; }
+.titik2 { display: inline-block; margin-left: 14px; font-weight: 700; }
+.rk-tajuk { text-align: center; font-family: var(--fon-jawi); font-size: 17pt; font-weight: 700; margin: 2mm 0 3mm; }
+.rk-jadual { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.2px solid #777; }
+.rk-jadual th, .rk-jadual td { border: 1.2px solid #777; background: transparent; color: #111; text-transform: none; letter-spacing: 0; font-family: var(--fon-jawi); font-size: 13.5pt; font-weight: 700; text-align: right; padding: 2px 10px; vertical-align: middle; }
+.rk-jadual .c { text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; }
+.rk-label { text-align: center; font-family: var(--fon-jawi); font-size: 14pt; font-weight: 700; }
+.rk-atas td { height: 23mm; vertical-align: top; padding: 8px 14px; }
+.rk-nilai { margin-top: 6mm; border-bottom: 2.4px dotted #222; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; font-weight: 700; min-height: 18px; }
+.rk-kepala th { height: 10mm; text-align: center; }
+.rk-ulasan { vertical-align: top !important; padding: 10px 16px !important; }
+.rk-ulasan-teks { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; font-weight: 400; text-align: left; margin: 8px 0 0; line-height: 1.5; }
+.rk-titik i { display: block; height: 9.4mm; border-bottom: 2.4px dotted #222; width: 88%; margin: 0 auto; }
+.rk-subjek td { height: 10mm; }
+.rk-jadual .rk-bil { text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 11pt; }
+.rk-jumlah td { height: 10.5mm; }
+.rk-jadual .rk-label-baris { padding-right: 34px; }
+.rk-keputusan td { height: 12mm; }
+.rk-tt td { height: 19mm; }
+.rk-kaki { text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; color: #777; margin-top: 2mm; }
+@media print {
+  .kulit-bingkai, .ombak, .mb-jadual, .rk-jadual { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .maklumat-baru, .rekod-baru { height: 277mm; min-height: 0; }
+}
+.kl-isi.kl-kelas { font-size: 10pt; line-height: 1.1; }
+.kl-isi.kl-kecil { font-size: 10pt; }
+.mb-jadual td { font-size: 11pt; }
+.rk-jadual .c { white-space: nowrap; font-size: 10.5pt; padding: 2px 4px; }
+.rk-kepala th { font-size: 12pt; padding: 2px 4px; }
+.kl-isi.kl-kelas { font-size: 9.5pt; padding: 0 1px; }
