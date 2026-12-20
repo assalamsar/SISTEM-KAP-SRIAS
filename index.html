@@ -60,7 +60,7 @@
       <!-- Daftar akaun -->
       <div id="panelDaftar" style="display:none;">
         <div id="daftarAlert" class="alert alert-error" role="alert"></div>
-        <div class="kotak-nota" style="font-size:.8rem;">Sila isi semua maklumat dalam <strong>HURUF BESAR</strong> (kecuali alamat emel). Sistem akan menukarnya secara automatik. Akaun akan diaktifkan selepas disahkan oleh pentadbir sekolah.</div>
+        <div class="kotak-nota"><div class="kt-tajuk">Makluman</div><ul><li>Isi maklumat dalam <b>HURUF BESAR</b> (kecuali emel).</li><li>Akaun diaktifkan selepas pengesahan pentadbir sekolah.</li></ul></div>
         <form id="borangDaftar" autocomplete="off" novalidate>
           <div class="kawasan-daftar">
             <div class="umpan" aria-hidden="true"><label>Laman web<input type="text" id="dfUmpan" tabindex="-1" autocomplete="off"></label></div>
@@ -205,13 +205,13 @@
                 <button type="button" class="btn btn-outline btn-sm" data-aksi="guru-muat">Segar Semula</button>
               </div>
             </div>
-            <div class="kotak-info">Pilih kelas seliaan bagi setiap guru, kemudian tekan Simpan. Guru kelas hanya boleh melihat dan mengurus pelajar, markah dan slip bagi kelas seliaannya. Pilih SEMUA KELAS bagi guru yang menyelia semua kelas. Tekan <b>+ Tambah Guru</b> untuk mendaftar guru baharu, <b>Edit</b> untuk mengubah maklumat guru, atau <b>Padam</b> untuk memadam akaun guru.</div>
+            <div class="kotak-info"><div class="kt-tajuk">Panduan</div><ul><li>Pilih kelas seliaan, kemudian tekan <b>Simpan</b>. Guru kelas hanya mengurus kelas seliaannya.</li><li><b>Guru Bendahari</b> boleh mengurus kutipan semua kelas, pengesahan bayaran dan Buku Tunai.</li><li>Gunakan <b>+ Tambah Guru</b>, <b>Edit</b> atau <b>Padam</b> untuk mengurus akaun guru.</li></ul></div>
             <div class="table-responsive"><table><thead><tr><th>Nama Guru</th><th>Hubungi</th><th>Status</th><th>Kelas Seliaan</th><th>Bil. Pelajar</th><th>Tindakan</th></tr></thead>
             <tbody id="tbodyGuru"></tbody></table></div>
           </div>
           <div class="card">
             <div class="card-header"><h3>Guru Kelas Mengikut Kelas</h3></div>
-            <div class="kotak-info">Cara pantas menetapkan guru kelas bagi setiap kelas. Jika kelas sudah ada guru kelas, sistem akan meminta pengesahan sebelum memindahkannya.</div>
+            <div class="kotak-info">Tetapkan guru kelas bagi setiap kelas. Pengesahan diminta jika kelas sudah mempunyai guru kelas.</div>
             <div id="kandunganGuruKelas"></div>
           </div>
         </section>
@@ -234,9 +234,48 @@
           </div>
           <div class="card">
             <div class="card-header"><h3>Sejarah Naik Kelas</h3></div>
-            <div class="kotak-info">Naik kelas yang terakhir boleh dibatalkan selagi belum ada markah peperiksaan bagi tahun baharu.</div>
+            <div class="kotak-info">Naik kelas terakhir boleh dibatalkan selagi belum ada markah peperiksaan tahun baharu.</div>
             <div class="table-responsive"><table><thead><tr><th>Tahun</th><th>Jumlah</th><th>Naik</th><th>Kekal</th><th>Tamat</th><th>Berpindah</th><th>Tarikh</th><th></th></tr></thead>
             <tbody id="nkSejarah"></tbody></table></div>
+          </div>
+        </section>
+
+        <section id="secKutipan" class="halaman-sek" style="display:none;">
+          <div class="card">
+            <div class="card-header"><h3 id="tajukKutipan">Kutipan Yuran</h3>
+              <button type="button" class="btn btn-outline btn-sm" data-aksi="kt-muat">Segar Semula</button></div>
+            <div id="infoKutipan"></div>
+            <div class="bar-tapis">
+              <input type="number" id="ktTahun" class="form-control" style="width:100px;" min="2000" max="2100" aria-label="Tahun">
+              <select id="ktStatus" class="form-control" aria-label="Status bil"><option value="baki">Ada baki</option><option value="">Semua status</option><option>Selesai</option></select>
+              <input type="search" id="ktCari" class="form-control" style="width:220px;" placeholder="Cari nama / no. matrik / no. bil">
+              <button type="button" class="btn btn-outline btn-sm" data-aksi="kt-muat">Tapis</button>
+            </div>
+            <div id="kandunganKutipan"></div>
+          </div>
+        </section>
+
+        <section id="secBukuTunai" class="halaman-sek" style="display:none;">
+          <div class="card">
+            <div class="card-header"><h3>Buku Tunai</h3>
+              <div class="baris-btn">
+                <button type="button" class="btn btn-primary btn-sm" data-aksi="bt-baharu">+ Entri Manual</button>
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="bt-selaras">Selaraskan Bayaran</button>
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="bt-cetak">Cetak</button>
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="bt-csv">CSV</button>
+              </div></div>
+            <div class="kotak-info"><div class="kt-tajuk">Panduan Buku Tunai</div><ul>
+              <li>Bayaran yuran yang disahkan dicatat <b>secara automatik</b> (Tunai atau Bank mengikut kaedah bayaran).</li>
+              <li>Rekod penerimaan lain, perbelanjaan dan pindahan tunai ke bank melalui <b>+ Entri Manual</b>.</li>
+              <li>Tiada entri dipadam. Entri tersalah <b>dibatalkan</b> dengan sebab dan kekal untuk audit.</li></ul></div>
+            <div class="bar-tapis">
+              <input type="number" id="btTahun" class="form-control" style="width:100px;" min="2000" max="2100" aria-label="Tahun">
+              <select id="btBulan" class="form-control" aria-label="Bulan"></select>
+              <select id="btAkaun" class="form-control" aria-label="Akaun"><option value="">Semua akaun</option><option>Tunai</option><option>Bank</option></select>
+              <input type="search" id="btCari" class="form-control" style="width:200px;" placeholder="Cari butiran / no. dokumen">
+              <button type="button" class="btn btn-outline btn-sm" data-aksi="bt-muat">Tapis</button>
+            </div>
+            <div id="kandunganBukuTunai"></div>
           </div>
         </section>
 
@@ -254,7 +293,7 @@
         <section id="secSandaran" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Sandaran Pangkalan Data ke Google Drive</h3></div>
-            <div class="kotak-info">Setiap sandaran ialah salinan penuh Google Sheet pangkalan data dalam folder <strong>SANDARAN SRIAS</strong> di Google Drive pemilik skrip. Fail sandaran mengandungi data peribadi; jangan kongsi folder tersebut. Pemulihan dibuat dengan membuka salinan sandaran dan menjadikannya pangkalan data semasa.</div>
+            <div class="kotak-info"><div class="kt-tajuk">Makluman Sandaran</div><ul><li>Salinan penuh pangkalan data disimpan dalam folder <b>SANDARAN SRIAS</b> (Google Drive).</li><li>Fail mengandungi data peribadi. Jangan kongsi folder ini.</li><li>Pemulihan: buka salinan sandaran dan jadikan ia pangkalan data semasa.</li></ul></div>
             <div class="baris-btn" style="margin-bottom:14px;">
               <button type="button" class="btn btn-primary" data-aksi="sandar-sekarang">Sandar Sekarang</button>
               <button type="button" class="btn btn-outline" id="btnSandarAuto" data-aksi="toggle-sandar-auto">Sandaran Automatik: -</button>
@@ -278,6 +317,12 @@
                 <div class="form-group"><label for="tpDpoTel">Telefon</label><input id="tpDpoTel" class="form-control"></div>
                 <div class="form-group"><label for="tpAlamat">Alamat Sekolah (untuk Notis Privasi)</label><input id="tpAlamat" class="form-control huruf-besar"></div>
               </div>
+              <h4 style="margin:10px 0 8px;">Maklumat Pembayaran Yuran (dipaparkan kepada ibu bapa)</h4>
+              <div class="grid-2">
+                <div class="form-group"><label for="tpBankNama">Nama Bank</label><input id="tpBankNama" class="form-control huruf-besar" maxlength="100" placeholder="contoh: BANK ISLAM"></div>
+                <div class="form-group"><label for="tpBankNo">No. Akaun</label><input id="tpBankNo" class="form-control" maxlength="30" inputmode="numeric" placeholder="contoh: 1234 5678 9012"></div>
+                <div class="form-group"><label for="tpBankNamaAkaun">Nama Akaun</label><input id="tpBankNamaAkaun" class="form-control huruf-besar" maxlength="100" placeholder="Nama pemegang akaun"></div>
+              </div>
               <h4 style="margin:10px 0 8px;">Penyimpanan Data dan Sandaran</h4>
               <div class="grid-2">
                 <div class="form-group"><label for="tpAudit">Simpan log audit (hari)</label><input id="tpAudit" type="number" min="30" class="form-control"></div>
@@ -300,51 +345,65 @@
 
         <section id="secProfil" class="halaman-sek" style="display:none;">
           <div id="bannerProfil"></div>
-          <div class="sub-tab" id="subTabProfil">
-            <button type="button" class="aktif" data-aksi="tab-profil" data-tab="akaun">Akaun dan Kata Laluan</button>
-            <button type="button" data-aksi="tab-profil" data-tab="privasi">Data Peribadi dan Privasi</button>
-          </div>
-          <div id="profilAkaun" class="profil-grid">
-            <div class="card">
-              <div class="card-header"><h3>Maklumat Akaun</h3></div>
-              <div id="maklumatProfilRingkas" class="kotak-info"></div>
+          <div class="profil-susun">
+            <aside class="profil-kad">
+              <div class="profil-kulit"></div>
+              <div class="profil-avatar" id="profAvatar" aria-hidden="true"></div>
+              <div class="profil-nama" id="profKadNama"></div>
+              <div class="profil-peranan" id="profKadPeranan"></div>
+              <div class="profil-id" id="profKadId"></div>
+              <div id="profKadStatus" style="margin-bottom:12px;"></div>
+              <div class="profil-meta" id="profKadMeta"></div>
               <div class="baris-btn" id="barisProfil">
                 <button type="button" class="btn btn-primary btn-sm" data-aksi="edit-profil">Edit Profil</button>
-                <button type="button" class="btn btn-bahaya btn-sm" data-aksi="padam-akaun-saya">Padam Akaun Saya</button>
+                <button type="button" class="btn btn-bahaya btn-sm" data-aksi="padam-akaun-saya">Padam Akaun</button>
               </div>
-              <form id="borangProfil" novalidate autocomplete="off" style="display:none;">
-                <div class="form-group"><label for="profNama">Nama Penuh</label><input id="profNama" class="form-control huruf-besar" maxlength="100"></div>
-                <div class="grid-2">
-                  <div class="form-group"><label for="profEmel">Alamat Emel</label><input id="profEmel" type="email" class="form-control huruf-kecil" maxlength="100"></div>
-                  <div class="form-group"><label for="profTel">No. Telefon</label><input id="profTel" class="form-control" inputmode="numeric" maxlength="12"></div>
+            </aside>
+            <div class="profil-panel">
+              <div class="sub-tab" id="subTabProfil">
+                <button type="button" class="aktif" data-aksi="tab-profil" data-tab="akaun">Maklumat Akaun</button>
+                <button type="button" data-aksi="tab-profil" data-tab="kl">Kata Laluan</button>
+                <button type="button" data-aksi="tab-profil" data-tab="privasi">Data Peribadi dan Privasi</button>
+              </div>
+              <div class="profil-isi">
+                <div id="profilAkaun">
+                  <h4>Maklumat Pengguna</h4>
+                  <div id="maklumatProfilRingkas" class="grid-medan"></div>
+                  <form id="borangProfil" novalidate autocomplete="off" style="display:none;">
+                    <h4>Kemas Kini Maklumat</h4>
+                    <div class="form-group"><label for="profNama">Nama Penuh</label><input id="profNama" class="form-control huruf-besar" maxlength="100"></div>
+                    <div class="grid-2">
+                      <div class="form-group"><label for="profEmel">Alamat Emel</label><input id="profEmel" type="email" class="form-control huruf-kecil" maxlength="100"></div>
+                      <div class="form-group"><label for="profTel">No. Telefon</label><input id="profTel" class="form-control" inputmode="numeric" maxlength="12"></div>
+                    </div>
+                    <div class="baris-btn"><button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button><button type="button" class="btn btn-outline btn-sm" data-aksi="batal-edit-profil">Batal</button></div>
+                  </form>
+                  <div id="profilTambahan"></div>
                 </div>
-                <div class="baris-btn"><button type="submit" class="btn btn-primary btn-sm">Simpan Perubahan</button><button type="button" class="btn btn-outline btn-sm" data-aksi="batal-edit-profil">Batal</button></div>
-              </form>
-            </div>
-            <div class="card">
-              <div class="card-header"><h3>Tukar Kata Laluan</h3></div>
-              <form id="borangKL" novalidate autocomplete="off">
-                <div class="form-group"><label for="passLama">Kata Laluan Semasa</label><input type="password" id="passLama" class="form-control" autocomplete="current-password" required></div>
-                <div class="form-group"><label for="passBaharu">Kata Laluan Baharu</label><input type="password" id="passBaharu" class="form-control" autocomplete="new-password" required>
-                  <div class="kekuatan" id="kekuatanBaharu"><span></span><span></span><span></span><span></span></div>
-                  <div class="bantuan">Minimum 8 aksara dengan huruf besar, huruf kecil dan nombor.</div></div>
-                <div class="form-group"><label for="passSahkan">Sahkan Kata Laluan Baharu</label><input type="password" id="passSahkan" class="form-control" autocomplete="new-password" required></div>
-                <button type="submit" class="btn btn-primary">Kemas Kini Kata Laluan</button>
-              </form>
-            </div>
-          </div>
-          <div id="profilPrivasi" class="profil-grid" style="display:none;">
-            <div class="card profil-lebar">
-              <div class="card-header"><h3>Data Peribadi Saya</h3>
-                <div class="baris-btn">
-                  <button type="button" class="btn btn-outline btn-sm" data-aksi="muat-data-saya">Papar Data</button>
-                  <button type="button" class="btn btn-primary btn-sm" data-aksi="muat-turun-data">Muat Turun Data (JSON)</button>
-                </div></div>
-              <div id="paparDataSaya" class="teks-kecil">Tekan Papar Data untuk melihat data peribadi yang disimpan oleh sekolah.</div>
-            </div>
-            <div class="card profil-lebar" id="kadWA" style="display:none;">
-              <div class="card-header"><h3>Pemberitahuan WhatsApp</h3></div>
-              <label class="kotak-setuju"><input type="checkbox" id="chkWA"><span>Saya bersetuju menerima peringatan yuran dan pemberitahuan sekolah melalui WhatsApp pada nombor telefon akaun saya. Pilihan ini boleh diubah pada bila-bila masa.</span></label>
+                <div id="profilKL" style="display:none;">
+                  <h4>Tukar Kata Laluan</h4>
+                  <form id="borangKL" novalidate autocomplete="off" style="max-width:520px;">
+                    <div class="form-group"><label for="passLama">Kata Laluan Semasa</label><input type="password" id="passLama" class="form-control" autocomplete="current-password" required></div>
+                    <div class="form-group"><label for="passBaharu">Kata Laluan Baharu</label><input type="password" id="passBaharu" class="form-control" autocomplete="new-password" required>
+                      <div class="kekuatan" id="kekuatanBaharu"><span></span><span></span><span></span><span></span></div>
+                      <div class="bantuan">Minimum 8 aksara dengan huruf besar, huruf kecil dan nombor.</div></div>
+                    <div class="form-group"><label for="passSahkan">Sahkan Kata Laluan Baharu</label><input type="password" id="passSahkan" class="form-control" autocomplete="new-password" required></div>
+                    <button type="submit" class="btn btn-primary">Kemas Kini Kata Laluan</button>
+                  </form>
+                </div>
+                <div id="profilPrivasi" style="display:none;">
+                  <h4 style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">Data Peribadi Saya
+                    <span class="baris-btn">
+                      <button type="button" class="btn btn-outline btn-sm" data-aksi="muat-data-saya">Papar Data</button>
+                      <button type="button" class="btn btn-primary btn-sm" data-aksi="muat-turun-data">Muat Turun Data (JSON)</button>
+                    </span></h4>
+                  <div id="paparDataSaya" class="teks-kecil">Tekan Papar Data untuk melihat data peribadi yang disimpan oleh sekolah.</div>
+                  <div id="kadWA" style="display:none; margin-top:16px;">
+                    <h4>Pemberitahuan WhatsApp</h4>
+                    <label class="kotak-setuju"><input type="checkbox" id="chkWA"><span>Saya bersetuju menerima peringatan yuran dan pemberitahuan sekolah melalui WhatsApp. Pilihan ini boleh diubah pada bila-bila masa.</span></label>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -376,7 +435,8 @@
                 <button type="button" class="btn btn-primary" data-aksi="jenis-baharu">+ Tambah Yuran</button>
                 <button type="button" class="btn btn-outline" data-aksi="jenis-salin">Salin ke Tahun Baharu</button>
               </div></div>
-            <div class="kotak-info">Yuran berubah setiap tahun: gunakan <b>Edit</b> untuk mengubah kadar, <b>Padam</b> untuk membuang, atau <b>Salin ke Tahun Baharu</b> untuk bermula daripada senarai tahun lepas. Perubahan hanya terpakai pada bil yang dijana selepas ini.</div>
+            <div class="kotak-info"><div class="kt-tajuk">Panduan</div><ul><li>Ubah <b>kadar</b> terus pada jadual. Jumlah dikira semula secara automatik.</li><li>Kadar baharu dikemas kini pada bil sedia ada dan dilihat oleh guru serta ibu bapa.</li><li>Gunakan <b>Salin ke Tahun Baharu</b> untuk memulakan senarai tahun hadapan.</li></ul></div>
+            <div id="kadBankAdmin"></div>
             <div id="kandunganJenis"></div>
           </div>
         </section>
@@ -385,7 +445,7 @@
           <div class="card">
             <div class="card-header"><h3>Senarai Kelas</h3>
               <button type="button" class="btn btn-primary" data-aksi="kelas-baharu">+ Tambah Kelas</button></div>
-            <div class="kotak-info">Senarai ini digunakan semasa mendaftar pelajar, menetapkan kelas guru dan memilih kelas dalam peperiksaan. Guru kelas ditetapkan melalui Pentadbiran, kemudian Maklumat Guru.</div>
+            <div class="kotak-info">Senarai kelas digunakan untuk pendaftaran pelajar, guru kelas dan peperiksaan. Guru kelas ditetapkan di <b>Pentadbiran &gt; Maklumat Guru</b>.</div>
             <div id="kandunganKelas"></div>
           </div>
         </section>
@@ -398,7 +458,7 @@
                 <button type="button" class="btn btn-primary" data-aksi="pr-muat">Papar</button>
                 <button type="button" class="btn btn-outline" data-aksi="pr-cetak-semua">Cetak Buku Rekod Kelas</button>
               </div></div>
-            <div class="kotak-info">Pilih kelas untuk melihat perkembangan setiap pelajar merentas peperiksaan. Tekan <b>Lihat</b> untuk graf prestasi atau <b>Buku Rekod</b> untuk mencetak Buku Rekod Prestasi Murid (A4).</div>
+            <div class="kotak-info">Pilih kelas, kemudian tekan <b>Lihat</b> untuk graf prestasi atau <b>Buku Rekod</b> untuk mencetak Buku Rekod Prestasi Murid (A4).</div>
           </div>
           <div id="kandunganPrestasi"></div>
         </section>
@@ -480,7 +540,7 @@
         <section id="secTahanKeputusan" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Tahanan Keputusan Peperiksaan daripada Ibu Bapa</h3></div>
-            <div class="kotak-info">Keputusan hanya dipaparkan kepada ibu bapa bagi sesi peperiksaan berstatus <b>Diterbitkan</b>, dan tidak dipaparkan jika ditahan. Tahanan dikuatkuasakan di pelayan: markah tidak dihantar kepada ibu bapa yang ditahan.</div>
+            <div class="kotak-info">Ibu bapa hanya melihat keputusan sesi berstatus <b>Diterbitkan</b>. Keputusan yang ditahan tidak dihantar kepada ibu bapa.</div>
             <div class="grid-2">
               <label class="kotak-setuju"><input type="checkbox" id="thSemua"><span><b>Tahan semua keputusan</b> daripada ibu bapa (contoh: sebelum tarikh edaran rasmi).</span></label>
               <div class="form-group" style="margin:0;"><label for="thAmbang">Tahan automatik jika tunggakan yuran sekurang-kurangnya (RM)</label><input type="number" id="thAmbang" class="form-control" min="0" step="0.01" placeholder="0 = dimatikan">
@@ -540,7 +600,7 @@
         <section id="secJadualMarkah" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Markah Keseluruhan dan Kedudukan</h3></div>
-            <div class="kotak-info">Semua markah pelajar bagi satu darjah dalam satu jadual. Jadual menunjukkan kedudukan dalam kelas dan kedudukan dalam darjah (semua kelas). Cetak dalam kertas A4 melintang, atau muat turun satu fail Excel (satu helaian bagi keseluruhan darjah dan satu helaian bagi setiap kelas).</div>
+            <div class="kotak-info">Markah semua pelajar satu darjah beserta kedudukan dalam kelas dan dalam darjah. Cetak (A4 melintang) atau muat turun Excel.</div>
             <div class="grid-4" style="margin-bottom:12px;">
               <div><label class="lbl" for="jmSesi">Peperiksaan</label><select id="jmSesi" class="form-control"></select></div>
               <div><label class="lbl" for="jmDarjah">Darjah</label><select id="jmDarjah" class="form-control"></select></div>
@@ -576,7 +636,7 @@
           </div>
           <div id="examSkala" class="card" style="display:none;">
             <div class="card-header"><h3>Skala Gred</h3></div>
-            <div class="kotak-info">Tentukan nama gred dan markah <b>minimum</b> bagi setiap gred. Contoh: Mumtaz bermula 85, Jayyid Jiddan bermula 75. Mesti ada satu gred dengan markah minimum <b>0</b>. Tandakan "Lulus" bagi gred yang dikira lulus.</div>
+            <div class="kotak-info"><div class="kt-tajuk">Panduan Skala Gred</div><ul><li>Isi nama gred dan markah <b>minimum</b> (contoh: Mumtaz 85, Jayyid Jiddan 75).</li><li>Satu gred mesti bermula pada markah <b>0</b>.</li><li>Tandakan <b>Lulus</b> bagi gred yang dikira lulus.</li></ul></div>
             <div class="baris-btn" style="margin-bottom:10px;">
               <button type="button" class="btn btn-outline btn-sm" data-aksi="skala-templat" data-templat="ae">Isi Contoh A hingga E</button>
               <button type="button" class="btn btn-outline btn-sm" data-aksi="skala-templat" data-templat="mumtaz">Isi Contoh Mumtaz</button>
@@ -713,8 +773,10 @@
     <div class="modal-box" style="max-width:760px;">
       <div class="card-header"><h3>Daftar Pelajar daripada Fail</h3>
         <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalImportPelajar">Tutup</button></div>
-      <div class="kotak-info">Pilih fail <b>Excel (.xlsx, .xls)</b>, <b>Word (.docx)</b>, <b>PDF</b> atau <b>CSV</b> yang mengandungi senarai pelajar dalam bentuk jadual. Sistem akan membaca fail, memaparkan pratonton, dan memasukkan pelajar ke dalam sistem selepas anda menyemaknya.<br>
-        Lajur yang dikenali: <b>No. Matrik, Nama, Jantina (L/P), Darjah, Kelas, Nama Penjaga, No. Telefon Penjaga</b>. Baris pertama ialah tajuk lajur. Fail PDF mestilah berteks (bukan imbasan gambar). Maksimum 300 pelajar sekali gus.
+      <div class="kotak-info"><div class="kt-tajuk">Format Fail</div><ul>
+        <li>Jenis fail: <b>Excel</b>, <b>Word (.docx)</b>, <b>PDF berteks</b> atau <b>CSV</b>.</li>
+        <li>Baris pertama ialah tajuk lajur: <b>No. Matrik, Nama, Jantina (L/P), Darjah, Kelas, Nama Penjaga, No. Telefon Penjaga</b>.</li>
+        <li>Maksimum 300 pelajar sekali gus. Pratonton dipaparkan sebelum disimpan.</li></ul>
         <span id="infoKelasGuru"></span></div>
       <div class="form-group"><label for="failPelajar">Pilih fail</label>
         <input type="file" id="failPelajar" class="form-control" accept=".xlsx,.xls,.docx,.pdf,.csv,.txt"></div>
@@ -769,40 +831,96 @@
   </div>
 
   <div id="modalRekodBayaran" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-box">
+    <div class="modal-box lebar">
       <div class="card-header"><h3>Rekod Bayaran di Kaunter</h3>
         <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalRekodBayaran">Tutup</button></div>
       <div id="rbRingkas" class="kotak-info"></div>
       <form id="borangRekodBayaran" novalidate>
-        <input type="hidden" id="rbBil">
+        <div class="senarai-item-bayar"><table><thead><tr><th style="width:34px;"></th><th>Item Yuran</th><th>Baki</th><th>Amaun (RM)</th></tr></thead><tbody id="rbItem"></tbody></table></div>
+        <div class="jumlah-modal"><span>Jumlah Diterima</span><span id="rbJumlah">RM 0.00</span></div>
         <div class="grid-2">
-          <div class="form-group"><label for="rbAmaun">Amaun (RM) *</label><input type="number" id="rbAmaun" class="form-control" min="0.01" step="0.01"></div>
+          <div class="form-group"><label for="rbPembayar">Diterima Daripada</label><input id="rbPembayar" class="form-control huruf-besar" maxlength="100" placeholder="Nama pembayar"></div>
           <div class="form-group"><label for="rbKaedah">Kaedah *</label><select id="rbKaedah" class="form-control"><option>Tunai</option><option>Pindahan Bank</option><option>Perbankan Dalam Talian</option><option>Cek</option></select></div>
+          <div class="form-group"><label for="rbTarikh">Tarikh Bayaran *</label><input type="date" id="rbTarikh" class="form-control"></div>
+          <div class="form-group"><label for="rbCatatan">Catatan</label><input id="rbCatatan" class="form-control" maxlength="150"></div>
         </div>
-        <div class="form-group"><label for="rbTarikh">Tarikh Bayaran *</label><input type="date" id="rbTarikh" class="form-control"></div>
-        <div class="form-group"><label for="rbCatatan">Catatan</label><input id="rbCatatan" class="form-control" maxlength="150"></div>
-        <div class="baris-btn" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Simpan dan Sahkan</button></div>
+        <div class="baris-btn" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary" id="btnRekodBayaran">Simpan dan Keluarkan Resit</button></div>
       </form>
     </div>
   </div>
 
   <div id="modalBayar" class="modal-backdrop" role="dialog" aria-modal="true">
-    <div class="modal-box">
-      <div class="card-header"><h3>Hantar Bayaran Yuran</h3>
+    <div class="modal-box lebar">
+      <div class="card-header"><h3>Bayar Sekarang</h3>
         <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalBayar">Tutup</button></div>
       <div id="byRingkas" class="kotak-info"></div>
       <form id="borangBayar" novalidate>
-        <input type="hidden" id="byBil">
+        <div class="senarai-item-bayar"><table><thead><tr><th>Pelajar</th><th>Item Yuran</th><th>Tempoh</th><th style="text-align:right;">Amaun (RM)</th></tr></thead><tbody id="byItem"></tbody></table></div>
+        <div class="jumlah-modal"><span>Jumlah Bayaran</span><span id="byJumlah">RM 0.00</span></div>
         <div class="grid-2">
-          <div class="form-group"><label for="byAmaun">Amaun Dibayar (RM) *</label><input type="number" id="byAmaun" class="form-control" min="0.01" step="0.01"></div>
           <div class="form-group"><label for="byKaedah">Kaedah *</label><select id="byKaedah" class="form-control"><option>Pindahan Bank</option><option>Perbankan Dalam Talian</option><option>Cek</option></select></div>
-          <div class="form-group"><label for="byTarikh">Tarikh Bayaran *</label><input type="date" id="byTarikh" class="form-control"></div>
-          <div class="form-group"><label for="byRujukan">No. Rujukan Transaksi</label><input id="byRujukan" class="form-control huruf-besar" maxlength="50"></div>
+          <div class="form-group"><label for="byTarikh">Tarikh Pindahan *</label><input type="date" id="byTarikh" class="form-control"></div>
+          <div class="form-group" style="grid-column:1/-1;"><label for="byRujukan">No. Rujukan Transaksi</label><input id="byRujukan" class="form-control huruf-besar" maxlength="50"></div>
         </div>
-        <div class="form-group"><label for="byBukti">Bukti Bayaran (gambar) *</label><input type="file" id="byBukti" class="form-control" accept="image/jpeg,image/png">
-          <div class="bantuan">Muat naik gambar resit atau skrin pindahan. Gambar dimampatkan secara automatik dan hanya boleh dilihat oleh anda dan pentadbir sekolah.</div>
+        <div class="form-group"><label for="byBukti">Bukti Pindahan (gambar) *</label><input type="file" id="byBukti" class="form-control" accept="image/jpeg,image/png">
+          <div class="bantuan">Gambar resit atau skrin pindahan. Dimampatkan secara automatik dan hanya dilihat oleh anda dan pihak kewangan sekolah.</div>
           <img id="byPratonton" alt="Pratonton bukti bayaran" style="display:none; max-width:100%; max-height:200px; margin-top:8px; border-radius:8px; border:1px solid var(--sempadan);"></div>
         <div class="baris-btn" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Hantar untuk Pengesahan</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalEditBil" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="card-header"><h3>Betulkan Bil</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalEditBil">Tutup</button></div>
+      <div id="ebRingkas" class="kotak-info"></div>
+      <form id="borangEditBil" novalidate>
+        <input type="hidden" id="ebId">
+        <div class="form-group"><label for="ebJenis">Item Yuran</label><select id="ebJenis" class="form-control"></select></div>
+        <div class="grid-2">
+          <div class="form-group"><label for="ebTahun">Tahun</label><input type="number" id="ebTahun" class="form-control" min="2000" max="2100"></div>
+          <div class="form-group" id="ebKotakBulan"><label for="ebBulan">Bulan</label><select id="ebBulan" class="form-control"></select></div>
+          <div class="form-group"><label for="ebAmaun">Jumlah Bil (RM)</label><input type="number" id="ebAmaun" class="form-control" min="0" step="0.01"></div>
+        </div>
+        <p class="bantuan" id="ebBantuan"></p>
+        <div class="baris-btn" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Simpan Pembetulan</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalBank" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="card-header"><h3>Maklumat Pembayaran Yuran</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalBank">Tutup</button></div>
+      <form id="borangBank" novalidate>
+        <div class="form-group"><label for="bkNama">Nama Bank</label><input id="bkNama" class="form-control huruf-besar" maxlength="100"></div>
+        <div class="form-group"><label for="bkNo">No. Akaun</label><input id="bkNo" class="form-control" maxlength="30" inputmode="numeric"></div>
+        <div class="form-group"><label for="bkNamaAkaun">Nama Akaun</label><input id="bkNamaAkaun" class="form-control huruf-besar" maxlength="100"></div>
+        <p class="bantuan">Maklumat ini dipaparkan kepada semua ibu bapa di halaman Yuran.</p>
+        <div class="baris-btn" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Simpan</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div id="modalBukuTunai" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="card-header"><h3 id="tajukModalBT">Entri Buku Tunai</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalBukuTunai">Tutup</button></div>
+      <form id="borangBukuTunai" novalidate>
+        <input type="hidden" id="btNo">
+        <div class="grid-2">
+          <div class="form-group"><label for="btJenis">Jenis Transaksi *</label><select id="btJenis" class="form-control"><option value="Masuk">Wang Masuk</option><option value="Keluar">Wang Keluar</option><option value="Pindahan">Pindahan Antara Akaun</option></select></div>
+          <div class="form-group"><label for="btAkaunE" id="lblBtAkaun">Akaun *</label><select id="btAkaunE" class="form-control"><option>Tunai</option><option>Bank</option></select></div>
+          <div class="form-group"><label for="btTarikh">Tarikh *</label><input type="date" id="btTarikh" class="form-control"></div>
+          <div class="form-group"><label for="btAmaun">Amaun (RM) *</label><input type="number" id="btAmaun" class="form-control" min="0.01" step="0.01"></div>
+          <div class="form-group" id="btKotakKategori"><label for="btKategori">Kategori *</label><select id="btKategori" class="form-control"></select></div>
+          <div class="form-group"><label for="btDokumen">No. Dokumen (resit / baucar / invois)</label><input id="btDokumen" class="form-control huruf-besar" maxlength="50"></div>
+        </div>
+        <div class="form-group"><label for="btButiran">Butiran *</label><input id="btButiran" class="form-control" maxlength="250"></div>
+        <div class="form-group"><label for="btPihak" id="lblBtPihak">Diterima daripada / Dibayar kepada</label><input id="btPihak" class="form-control huruf-besar" maxlength="100"></div>
+        <p class="bantuan" id="btBantuan"></p>
+        <div class="baris-btn" style="justify-content:flex-end;"><button type="submit" class="btn btn-primary">Simpan Entri</button></div>
       </form>
     </div>
   </div>
@@ -816,8 +934,8 @@
       <div id="smBorang">
         <div class="form-group"><label for="smCatatan">Catatan (wajib jika menolak)</label><input id="smCatatan" class="form-control" maxlength="200"></div>
         <div class="baris-btn" style="justify-content:flex-end;">
-          <button type="button" class="btn btn-bahaya" data-aksi="sem-tolak">Tolak</button>
-          <button type="button" class="btn btn-primary" data-aksi="sem-lulus">Sahkan Bayaran</button>
+          <button type="button" class="btn btn-bahaya" data-aksi="sem-tolak" id="btnSemTolak">Tolak</button>
+          <button type="button" class="btn btn-primary" data-aksi="sem-lulus" id="btnSemLulus">Sahkan Bayaran</button>
         </div>
       </div>
     </div>
@@ -842,10 +960,12 @@
         </div>
         <div class="form-group"><label for="grKelas">Kelas Seliaan (Guru Kelas)</label><select id="grKelas" class="form-control"></select>
           <p class="bantuan">Guru hanya boleh melihat pelajar, markah dan slip bagi kelas ini. Jika kelas sudah ada guru kelas, sistem akan bertanya sama ada mahu memindahkannya.</p></div>
+        <div class="form-group">
+          <label class="kotak-setuju"><input type="checkbox" id="grBendahari"><span><b>Guru Bendahari</b>: boleh merekod kutipan semua kelas, mengesahkan bayaran dan mengurus Buku Tunai.</span></label></div>
         <div class="form-group" id="grKotakSetSemula" style="display:none;">
           <label class="kotak-setuju"><input type="checkbox" id="grSetSemula"><span>Set semula kata laluan (sistem menjana kata laluan sementara dan guru wajib menukarnya).</span></label>
         </div>
-        <p class="bantuan" id="grBantuanBaharu">Kata laluan sementara dijana oleh sistem dan dipaparkan sekali sahaja selepas simpan. Akses modul lalai: Yuran, Peperiksaan, UPKK dan Laporan (boleh diubah melalui Pengurusan Pengguna).</p>
+        <p class="bantuan" id="grBantuanBaharu">Kata laluan sementara dijana oleh sistem dan dipaparkan sekali sahaja selepas simpan. Akses modul lalai: Yuran, Peperiksaan, UPKK dan Laporan.</p>
         <div class="baris-btn" style="justify-content:flex-end; margin-top:14px;">
           <button type="button" class="btn btn-outline" data-aksi="tutup-modal" data-modal="modalGuru">Batal</button>
           <button type="submit" class="btn btn-primary">Simpan Guru</button>
@@ -942,5 +1062,6 @@
   <script src="prestasi.js"></script>
   <script src="guru.js"></script>
   <script src="naikkelas.js"></script>
+  <script src="kewangan.js"></script>
 </body>
 </html>
