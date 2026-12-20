@@ -133,14 +133,79 @@
     const kump = kumpulanJenis();
     $('kandunganJenis').innerHTML = kump.map(function (g) {
       const jumlah = g.item.filter(function (j) { return j.Status === 'Aktif'; }).reduce(function (a, j) { return a + j.Kadar_RM; }, 0);
-      return '<div class="kump-yuran"><div class="kump-kepala"><div><h4>' + esc(tajukKumpulan(g)) + '</h4><span class="teks-kecil">' + g.item.length + ' item | Jumlah aktif <b>' + RM(jumlah) + '</b></span></div>' +
+      return '<div class="kump-yuran" data-kump="' + esc(g.kunci) + '"><div class="kump-kepala"><div><h4>' + esc(tajukKumpulan(g)) + '</h4><span class="teks-kecil">' + g.item.length + ' item | Jumlah aktif <b class="jum-kump">' + RM(jumlah) + '</b></span></div>' +
         '<div class="baris-btn"><button type="button" class="btn btn-outline btn-sm" data-aksi="jenis-cetak" data-k="' + esc(g.kunci) + '">Cetak Senarai</button></div></div>' +
-        '<div class="table-responsive"><table><thead><tr><th>Bil</th><th>Perkara</th><th>Kuantiti</th><th>Kekerapan</th><th>Kadar</th><th>Status</th><th>Tindakan</th></tr></thead><tbody>' +
+        '<div class="table-responsive"><table><thead><tr><th>Bil</th><th>Perkara</th><th>Kuantiti</th><th>Kekerapan</th><th>Kadar (RM)</th><th>Status</th><th>Tindakan</th></tr></thead><tbody>' +
         g.item.map(function (j, i) {
-          return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(j.Nama_Yuran) + '</b><br><span class="teks-kecil">' + esc(j.ID_Jenis_Yuran) + '</span></td><td>' + esc(j.Kuantiti || '-') + '</td><td>' + esc(j.Kekerapan) + '</td><td><b>' + RM(j.Kadar_RM) + '</b></td><td>' + (j.Status === 'Aktif' ? '<span class="badge b-aktif">Aktif</span>' : '<span class="badge b-gantung">Tidak Aktif</span>') + '</td>' +
+          return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(j.Nama_Yuran) + '</b><br><span class="teks-kecil">' + esc(j.ID_Jenis_Yuran) + '</span></td><td>' + esc(j.Kuantiti || '-') + '</td><td>' + esc(j.Kekerapan) + '</td>' +
+            '<td><input type="number" class="kadar-edit" min="0" step="0.01" value="' + j.Kadar_RM.toFixed(2) + '" data-id="' + esc(j.ID_Jenis_Yuran) + '" data-asal="' + j.Kadar_RM.toFixed(2) + '" data-aktif="' + (j.Status === 'Aktif' ? '1' : '') + '" aria-label="Kadar ' + esc(j.Nama_Yuran) + '"></td>' +
+            '<td>' + (j.Status === 'Aktif' ? '<span class="badge b-aktif">Aktif</span>' : '<span class="badge b-gantung">Tidak Aktif</span>') + '</td>' +
             '<td><div class="baris-btn"><button type="button" class="btn btn-outline btn-sm" data-aksi="jenis-edit" data-id="' + esc(j.ID_Jenis_Yuran) + '">Edit</button><button type="button" class="btn btn-bahaya btn-sm" data-aksi="jenis-padam" data-id="' + esc(j.ID_Jenis_Yuran) + '">Padam</button></div></td></tr>';
-        }).join('') + '<tr class="baris-jumlah"><td></td><td colspan="3">JUMLAH</td><td colspan="3">' + RM(jumlah) + '</td></tr></tbody></table></div></div>';
+        }).join('') + '<tr class="baris-jumlah"><td></td><td colspan="3">JUMLAH KESELURUHAN</td><td colspan="3" class="jum-kump">' + RM(jumlah) + '</td></tr></tbody></table></div></div>';
     }).join('') || '<div class="kosong-blok">Belum ada senarai yuran. Tekan + Tambah Yuran.</div>';
+  }
+  /* Jumlah keseluruhan dikira semula serta-merta semasa kadar ditaip */
+  function kiraJumlahKump(input) {
+    const kotak = input.closest('.kump-yuran');
+    if (!kotak) return;
+    let jum = 0;
+    kotak.querySelectorAll('.kadar-edit').forEach(function (e) { if (e.getAttribute('data-aktif')) jum += Number(e.value) || 0; });
+    kotak.querySelectorAll('.jum-kump').forEach(function (e) { e.textContent = RM(jum); });
+    input.classList.toggle('berubah', Number(input.value).toFixed(2) !== input.getAttribute('data-asal'));
+  }
+  function simpanKadar(input) {
+    const id = input.getAttribute('data-id'), asal = input.getAttribute('data-asal'), v = Number(input.value);
+    if (!isFinite(v) || v < 0 || input.value === '') { input.value = asal; kiraJumlahKump(input); return notif('Kadar tidak sah.', 'ralat'); }
+    if (v.toFixed(2) === asal) { input.classList.remove('berubah'); return; }
+    const j = st.jenis.find(function (x) { return x.ID_Jenis_Yuran === id; });
+    S.sahkan('Tukar kadar ' + (j ? j.Nama_Yuran : id) + ' daripada RM ' + asal + ' kepada RM ' + v.toFixed(2) + '? Bil sedia ada yang menggunakan kadar lama akan dikemas kini, dan perubahan dilihat oleh guru serta ibu bapa.', { tajuk: 'Kemas Kini Kadar Yuran', butang: 'Kemas Kini' }).then(function (ya) {
+      if (!ya) { input.value = asal; kiraJumlahKump(input); return; }
+      api('kemaskiniKadarYuran', { id: id, kadar: v.toFixed(2) }).then(function (r) {
+        notif(r.mesej, r.ok ? 'ok' : 'ralat', 9000);
+        if (!r.ok) { input.value = asal; kiraJumlahKump(input); return; }
+        if (j) j.Kadar_RM = r.kadar;
+        input.setAttribute('data-asal', r.kadar.toFixed(2)); input.value = r.kadar.toFixed(2); kiraJumlahKump(input);
+      });
+    });
+  }
+  /* Kad maklumat bank (Admin) di halaman Senarai Yuran: sama seperti yang dilihat ibu bapa */
+  function muatKadBank() {
+    api('ambilTetapan', {}, true).then(function (r) {
+      if (!r.ok) return;
+      st.bank = { bank: r.data.BANK_NAMA || '', noAkaun: r.data.BANK_NO_AKAUN || '', namaAkaun: r.data.BANK_NAMA_AKAUN || '' };
+      $('kadBankAdmin').innerHTML = htmlKadBank(st.bank, true);
+    });
+  }
+  function htmlKadBank(b, admin) {
+    const kosong = '<span class="teks-kecil" style="font-weight:400;">Belum ditetapkan</span>';
+    return '<div class="kad-bayar"><div class="kad-bayar-kepala"><span>MAKLUMAT PEMBAYARAN YURAN</span>' +
+      (admin ? '<button type="button" class="btn btn-outline btn-sm" data-aksi="bank-edit">Edit</button>' : '') + '</div>' +
+      '<table class="jadual-bank"><tbody><tr><th>Bank</th><td>' + (b.bank ? esc(b.bank) : kosong) + '</td></tr>' +
+      '<tr><th>No. Akaun</th><td>' + (b.noAkaun ? '<span class="no-akaun">' + esc(b.noAkaun) + '</span><button type="button" class="btn btn-outline btn-sm" data-aksi="salin-akaun" data-no="' + esc(b.noAkaun) + '">Salin</button>' : kosong) + '</td></tr>' +
+      '<tr><th>Nama Akaun</th><td>' + (b.namaAkaun ? esc(b.namaAkaun) : kosong) + '</td></tr></tbody></table>' +
+      '<div class="kad-bayar-isi"><div><h4>Cara Pembayaran</h4><ol><li>Buat pindahan ke akaun di atas.</li><li>Tekan <b>Bayar Sekarang</b>, tandakan &#9989; item yang dibayar dan muat naik bukti pindahan.</li><li>Resit rasmi dikeluarkan selepas pengesahan pentadbir.</li></ol></div>' +
+      '<div><h4>Bayaran Tunai</h4><p class="nota-tunai">Bayaran <b>tunai</b> boleh diserahkan kepada guru kelas atau pentadbir.</p></div></div></div>';
+  }
+  function bukaBank() {
+    const b = st.bank || {};
+    $('bkNama').value = b.bank || ''; $('bkNo').value = b.noAkaun || ''; $('bkNamaAkaun').value = b.namaAkaun || '';
+    bukaModal('modalBank');
+  }
+  function simpanBank(e) {
+    e.preventDefault();
+    api('simpanTetapan', { BANK_NAMA: $('bkNama').value, BANK_NO_AKAUN: $('bkNo').value, BANK_NAMA_AKAUN: $('bkNamaAkaun').value }).then(function (r) {
+      notif(r.mesej, r.ok ? 'ok' : 'ralat');
+      if (r.ok) { tutupModal('modalBank'); muatKadBank(); }
+    });
+  }
+  function salinTeks(t) {
+    const siap = function () { notif('No. akaun ' + t + ' disalin.', 'ok'); };
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(siap, function () { salinLama(t); siap(); });
+    salinLama(t); siap();
+  }
+  function salinLama(t) {
+    const x = document.createElement('textarea'); x.value = t; x.setAttribute('readonly', ''); x.style.position = 'fixed'; x.style.opacity = '0';
+    document.body.appendChild(x); x.select(); try { document.execCommand('copy'); } catch (e) {} x.remove();
   }
   function cetakSenaraiYuran(kunci) {
     const g = kumpulanJenis().find(function (x) { return x.kunci === kunci; });
@@ -229,9 +294,11 @@
       $('ringkasBil').innerHTML = '<b>' + esc(r.jumlah) + '</b> bil' + (r.jumlah > r.data.length ? ' (dipaparkan ' + r.data.length + ' terkini; sempitkan tapisan)' : '') + ' | Jumlah ' + RM(r.ringkasan.asal) + ' | Dibayar ' + RM(r.ringkasan.dibayar) + ' | <b>Baki ' + RM(r.ringkasan.baki) + '</b>';
       $('tbodyBil').innerHTML = r.data.map(function (b) {
         let t = '';
-        if (b.Status_Bil !== 'Dibatalkan' && b.Baki_Tunggakan_RM > 0) t += '<button type="button" class="btn btn-primary btn-sm" data-aksi="bil-bayar" data-id="' + esc(b.ID_Bil) + '">Rekod Bayaran</button> ';
-        if (b.Status_Bil === 'Belum Bayar') t += '<button type="button" class="btn btn-outline btn-sm" data-aksi="bil-edit" data-id="' + esc(b.ID_Bil) + '">Edit</button> <button type="button" class="btn btn-outline btn-sm" data-aksi="bil-batal" data-id="' + esc(b.ID_Bil) + '">Batal</button> ';
-        if (b.Status_Bil === 'Belum Bayar' || b.Status_Bil === 'Dibatalkan') t += '<button type="button" class="btn btn-bahaya btn-sm" data-aksi="bil-padam" data-id="' + esc(b.ID_Bil) + '">Padam</button>';
+        if (b.Status_Bil !== 'Dibatalkan' && b.Boleh_Bayar_RM > 0) t += '<button type="button" class="btn btn-primary btn-sm" data-aksi="bil-bayar" data-id="' + esc(b.ID_Bil) + '">Rekod Bayaran</button> ';
+        if (b.Status_Bil !== 'Dibatalkan') t += '<button type="button" class="btn btn-outline btn-sm" data-aksi="bil-edit" data-id="' + esc(b.ID_Bil) + '">Betulkan</button> ';
+        if (b.Status_Bil === 'Belum Bayar') t += '<button type="button" class="btn btn-outline btn-sm" data-aksi="bil-batal" data-id="' + esc(b.ID_Bil) + '">Batal</button> ';
+        t += '<button type="button" class="btn btn-bahaya btn-sm" data-aksi="bil-padam" data-id="' + esc(b.ID_Bil) + '">Padam</button>';
+        if (b.Menunggu_RM > 0) t += '<br><span class="teks-kecil">Menunggu pengesahan ' + RM(b.Menunggu_RM) + '</span>';
         return '<tr><td>' + esc(b.ID_Bil) + '</td><td><b>' + esc(b.Nama_Pelajar) + '</b><br><span class="teks-kecil">' + esc(b.Darjah) + ' ' + esc(b.Kelas) + '</span></td><td>' + esc(b.Nama_Yuran) + '</td><td>' + esc(tempoh(b)) + '</td><td>' + RM(b.Jumlah_Asal_RM) + '</td><td>' + RM(b.Jumlah_Dibayar_RM) + '</td><td>' + (b.Baki_Tunggakan_RM > 0 ? '<b>' + RM(b.Baki_Tunggakan_RM) + '</b>' : RM(0)) + '</td><td>' + badgeBil(b.Status_Bil) + '</td><td>' + t + '</td></tr>';
       }).join('') || kosong(9, 'Tiada bil sepadan. Gunakan Jana Bil untuk mencipta bil bagi pelajar.');
     });
@@ -272,19 +339,47 @@
       if (r.ok) { tutupModal('modalJanaBil'); muatBil(); }
     });
   }
-  function bukaRekodBayaran(id) {
-    const b = st.bil.find(function (x) { return x.ID_Bil === id; });
+  /*
+   * Rekod bayaran di kaunter (Admin, Guru Bendahari, guru kelas untuk tunai).
+   * senarai: bil yang dimuatkan; semua bil pelajar yang sama dengan baki dipaparkan supaya beberapa item boleh dibayar dengan satu resit.
+   */
+  function bukaRekodBayaran(id, senarai, opsyen) {
+    senarai = senarai || st.bil; opsyen = opsyen || {};
+    const b = senarai.find(function (x) { return x.ID_Bil === id; });
     if (!b) return;
-    $('rbBil').value = b.ID_Bil;
-    $('rbRingkas').innerHTML = '<b>' + esc(b.Nama_Pelajar) + '</b> | ' + esc(b.Nama_Yuran) + ' ' + esc(tempoh(b)) + '<br>No. bil ' + esc(b.ID_Bil) + ' | Baki ' + RM(b.Baki_Tunggakan_RM);
-    $('rbAmaun').value = b.Baki_Tunggakan_RM.toFixed(2); $('rbKaedah').value = 'Tunai'; $('rbTarikh').value = hariIni(); $('rbCatatan').value = '';
+    const item = senarai.filter(function (x) { return x.ID_Pelajar === b.ID_Pelajar && x.Status_Bil !== 'Dibatalkan' && x.Boleh_Bayar_RM > 0; });
+    st.rekod = { item: item, selepas: opsyen.selepas || muatBil };
+    $('rbRingkas').innerHTML = '<b>' + esc(b.Nama_Pelajar) + '</b> (' + esc(b.No_Matrik || '') + ') | Tahun ' + esc(b.Darjah) + ' ' + esc(b.Kelas) + '<br>Tandakan item yang dibayar. Satu resit rasmi dikeluarkan bagi semua item.';
+    $('rbItem').innerHTML = item.map(function (x) {
+      return '<tr><td><input type="checkbox" class="sel-tanda rb-tanda" data-id="' + esc(x.ID_Bil) + '"' + (x.ID_Bil === id ? ' checked' : '') + ' aria-label="Pilih ' + esc(x.Nama_Yuran) + '"></td><td><b>' + esc(x.Nama_Yuran) + '</b><br><span class="teks-kecil">' + esc(tempoh(x)) + ' | ' + esc(x.ID_Bil) + '</span></td><td>' + RM(x.Boleh_Bayar_RM) + '</td>' +
+        '<td><input type="number" class="form-control input-rm rb-amaun" min="0.01" step="0.01" max="' + x.Boleh_Bayar_RM.toFixed(2) + '" value="' + x.Boleh_Bayar_RM.toFixed(2) + '" data-id="' + esc(x.ID_Bil) + '"></td></tr>';
+    }).join('');
+    const kaedah = opsyen.kaedah || ['Tunai', 'Pindahan Bank', 'Perbankan Dalam Talian', 'Cek'];
+    $('rbKaedah').innerHTML = kaedah.map(function (k) { return '<option>' + esc(k) + '</option>'; }).join('');
+    $('rbKaedah').value = 'Tunai'; $('rbTarikh').value = hariIni(); $('rbCatatan').value = ''; $('rbPembayar').value = b.Nama_Penjaga || '';
+    kiraRekod();
     bukaModal('modalRekodBayaran');
+  }
+  function kiraRekod() {
+    let jum = 0, n = 0;
+    document.querySelectorAll('.rb-tanda').forEach(function (c) {
+      const inp = document.querySelector('.rb-amaun[data-id="' + c.getAttribute('data-id') + '"]');
+      inp.disabled = !c.checked; c.closest('tr').classList.toggle('dipilih', c.checked);
+      if (c.checked) { jum += Number(inp.value) || 0; n++; }
+    });
+    $('rbJumlah').textContent = RM(jum) + ' (' + n + ' item)';
+    $('btnRekodBayaran').disabled = n === 0;
   }
   function simpanRekodBayaran(e) {
     e.preventDefault();
-    api('rekodBayaran', { ID_Bil: $('rbBil').value, amaun: $('rbAmaun').value, kaedah: $('rbKaedah').value, tarikh: $('rbTarikh').value, catatan: $('rbCatatan').value }).then(function (r) {
-      notif(r.mesej, r.ok ? 'ok' : 'ralat', 7000);
-      if (r.ok) { tutupModal('modalRekodBayaran'); muatBil(); if (r.no) paparResit(r.no); }
+    const item = [];
+    document.querySelectorAll('.rb-tanda:checked').forEach(function (c) {
+      item.push({ ID_Bil: c.getAttribute('data-id'), amaun: document.querySelector('.rb-amaun[data-id="' + c.getAttribute('data-id') + '"]').value });
+    });
+    if (!item.length) return notif('Sila tandakan sekurang-kurangnya satu item.', 'ralat');
+    api('rekodBayaran', { item: item, kaedah: $('rbKaedah').value, tarikh: $('rbTarikh').value, catatan: $('rbCatatan').value, pembayar: $('rbPembayar').value }).then(function (r) {
+      notif(r.mesej, r.ok ? 'ok' : 'ralat', 8000);
+      if (r.ok) { tutupModal('modalRekodBayaran'); (st.rekod.selepas || muatBil)(); if (r.no) paparResit(r.no); }
     });
   }
   function batalBil(id) {
@@ -294,16 +389,35 @@
     });
   }
 
+  /* Betulkan bil tersalah isi: jumlah sentiasa boleh diubah (tidak kurang daripada bayaran); jenis, tahun dan bulan jika tiada bayaran */
   function editBil(id) {
     const b = st.bil.find(function (x) { return x.ID_Bil === id; });
     if (!b) return;
-    S.tanya('Jumlah baharu bagi bil ' + id + ' (' + b.Nama_Pelajar + ', ' + b.Nama_Yuran + '), dalam RM:', { tajuk: 'Edit Bil', label: 'Jumlah (RM)', nilai: Number(b.Jumlah_Asal_RM).toFixed(2), butang: 'Simpan' }).then(function (v) {
-      if (!v) return;
-      api('kemaskiniBil', { ID_Bil: id, amaun: v.replace(',', '.') }).then(function (r) { notif(r.mesej, r.ok ? 'ok' : 'ralat'); if (r.ok) muatBil(); });
+    const adaBayaran = b.Jumlah_Dibayar_RM > 0 || b.Menunggu_RM > 0;
+    $('ebId').value = id;
+    $('ebRingkas').innerHTML = '<b>' + esc(b.Nama_Pelajar) + '</b> | Tahun ' + esc(b.Darjah) + ' ' + esc(b.Kelas) + '<br>No. bil ' + esc(id) + ' | Dibayar ' + RM(b.Jumlah_Dibayar_RM) + (b.Menunggu_RM > 0 ? ' | Menunggu ' + RM(b.Menunggu_RM) : '');
+    pilihan($('ebJenis'), st.jenis.map(function (j) { return [j.ID_Jenis_Yuran, j.Nama_Yuran + ' (' + j.Tahun + ', ' + j.Kekerapan + ')']; }));
+    $('ebJenis').value = b.ID_Jenis_Yuran;
+    pilihanBulan($('ebBulan'), false);
+    $('ebBulan').value = b.Bulan || 1; $('ebTahun').value = b.Tahun; $('ebAmaun').value = Number(b.Jumlah_Asal_RM).toFixed(2);
+    ['ebJenis', 'ebTahun', 'ebBulan'].forEach(function (i) { $(i).disabled = adaBayaran; });
+    $('ebBantuan').textContent = adaBayaran ? 'Bil ini sudah mempunyai bayaran: hanya jumlah boleh diubah, dan tidak boleh kurang daripada ' + RM(b.Jumlah_Dibayar_RM + b.Menunggu_RM) + '.' : 'Bil belum mempunyai bayaran: semua maklumat boleh dibetulkan.';
+    tukarJenisEdit();
+    bukaModal('modalEditBil');
+  }
+  function tukarJenisEdit() {
+    const j = st.jenis.find(function (x) { return x.ID_Jenis_Yuran === $('ebJenis').value; });
+    $('ebKotakBulan').style.display = j && j.Kekerapan === 'Bulanan' ? '' : 'none';
+  }
+  function simpanEditBil(e) {
+    e.preventDefault();
+    api('kemaskiniBil', { ID_Bil: $('ebId').value, amaun: $('ebAmaun').value, ID_Jenis_Yuran: $('ebJenis').value, Tahun: $('ebTahun').value, Bulan: $('ebBulan').value }).then(function (r) {
+      notif(r.mesej, r.ok ? 'ok' : 'ralat', 7000);
+      if (r.ok) { tutupModal('modalEditBil'); muatBil(); }
     });
   }
   function padamBil(id) {
-    S.dialog({ tajuk: 'Padam Bil', mesej: 'Padam bil ' + id + ' secara kekal? Tindakan ini tidak boleh dibatalkan. Bil yang mempunyai bayaran tidak boleh dipadam.', butang: 'Padam', bahaya: true }).then(function (r) {
+    S.dialog({ tajuk: 'Padam Bil', mesej: 'Padam bil ' + id + ' secara kekal? Gunakan untuk bil yang tersalah isi. Bil yang mempunyai bayaran disahkan atau menunggu pengesahan tidak boleh dipadam.', butang: 'Padam', bahaya: true }).then(function (r) {
       if (!r.ya) return;
       api('padamBil', { ID_Bil: id }).then(function (res) { notif(res.mesej, res.ok ? 'ok' : 'ralat'); if (res.ok) muatBil(); });
     });
@@ -329,7 +443,8 @@
           if (p.Status_Pengesahan === 'Disahkan') t += '<button type="button" class="btn btn-outline btn-sm" data-aksi="resit-buka" data-no="' + esc(p.No_Rujukan_Resit) + '">Resit</button> <button type="button" class="btn btn-bahaya btn-sm" data-aksi="bayar-batal" data-no="' + esc(p.No_Rujukan_Resit) + '">Batal</button> ';
           if (p.Ada_Bukti) t += '<button type="button" class="btn btn-outline btn-sm" data-aksi="bayar-semak" data-no="' + esc(p.No_Rujukan_Resit) + '">Bukti</button>';
         }
-        return '<tr><td><b>' + esc(p.No_Rujukan_Resit) + '</b></td><td>' + esc(p.Tarikh_Bayar) + '</td><td>' + esc(p.Nama_Pelajar) + '<br><span class="teks-kecil">' + esc(p.Darjah) + ' ' + esc(p.Kelas) + '</span></td><td>' + esc(p.Nama_Yuran) + ' ' + esc(p.Label_Bulan === '-' ? '' : p.Label_Bulan) + ' ' + esc(p.Tahun) + '</td><td>' + esc(p.Pembayar) + '</td><td>' + RM(p.Amaun_Bayar_RM) + '</td><td>' + esc(p.Kaedah_Bayaran) + '</td><td>' + badgeBayar(p.Status_Pengesahan) + '</td><td>' + t + '</td></tr>';
+        const kump = p.Bil_Kumpulan > 1 ? '<br><span class="teks-kecil">Kumpulan ' + esc(p.ID_Kumpulan) + ': ' + p.Bil_Kumpulan + ' item, ' + RM(p.Jumlah_Kumpulan_RM) + '</span>' : '';
+        return '<tr><td><b>' + esc(p.No_Rujukan_Resit) + '</b>' + kump + '</td><td>' + esc(p.Tarikh_Bayar) + '</td><td>' + esc(p.Nama_Pelajar) + '<br><span class="teks-kecil">' + esc(p.Darjah) + ' ' + esc(p.Kelas) + '</span></td><td>' + esc(p.Nama_Yuran) + ' ' + esc(p.Label_Bulan === '-' ? '' : p.Label_Bulan) + ' ' + esc(p.Tahun) + '</td><td>' + esc(p.Pembayar) + '</td><td>' + RM(p.Amaun_Bayar_RM) + '</td><td>' + esc(p.Kaedah_Bayaran) + '</td><td>' + badgeBayar(p.Status_Pengesahan) + '</td><td>' + t + '</td></tr>';
       }).join('') || kosong(9, 'Tiada rekod bayaran bagi tapisan ini.');
     });
   }
@@ -338,6 +453,14 @@
     if (!p) return;
     st.semak = p;
     $('smRingkas').innerHTML = '<b>' + esc(p.No_Rujukan_Resit) + '</b> | ' + esc(p.Nama_Pelajar) + ' | ' + esc(p.Nama_Yuran) + ' ' + esc(p.Label_Bulan === '-' ? '' : p.Label_Bulan) + ' ' + esc(p.Tahun) + '<br>Amaun <b>' + RM(p.Amaun_Bayar_RM) + '</b> | ' + esc(p.Kaedah_Bayaran) + ' | Tarikh ' + esc(p.Tarikh_Bayar) + ' | Pembayar: ' + esc(p.Pembayar) + (p.Catatan ? '<br>Catatan: ' + esc(p.Catatan) : '');
+    const kump = p.Bil_Kumpulan > 1 && p.Status_Pengesahan === 'Menunggu Pengesahan';
+    if (kump) {
+      const ahli = st.bayaran.filter(function (x) { return x.ID_Kumpulan === p.ID_Kumpulan && x.Status_Pengesahan === p.Status_Pengesahan; });
+      $('smRingkas').innerHTML += '<div style="margin-top:8px;"><b>Satu pindahan untuk ' + p.Bil_Kumpulan + ' item (jumlah ' + RM(p.Jumlah_Kumpulan_RM) + '):</b><ul>' +
+        ahli.map(function (x) { return '<li>' + esc(x.No_Rujukan_Resit) + ': ' + esc(x.Nama_Pelajar) + ', ' + esc(x.Nama_Yuran) + ' ' + esc(x.Label_Bulan === '-' ? '' : x.Label_Bulan) + ' ' + esc(x.Tahun) + ' (' + RM(x.Amaun_Bayar_RM) + ')</li>'; }).join('') + '</ul></div>';
+    }
+    $('btnSemLulus').textContent = kump ? 'Sahkan Semua (' + p.Bil_Kumpulan + ' item)' : 'Sahkan Bayaran';
+    $('btnSemTolak').textContent = kump ? 'Tolak Semua' : 'Tolak';
     $('smBorang').style.display = p.Status_Pengesahan === 'Menunggu Pengesahan' ? 'block' : 'none';
     $('smCatatan').value = '';
     const b = $('smBukti'); b.textContent = p.Ada_Bukti ? 'Memuatkan bukti bayaran...' : 'Tiada bukti dimuat naik.';
@@ -354,7 +477,7 @@
     if (!st.semak) return;
     const catatan = $('smCatatan').value;
     if (keputusan === 'tolak' && catatan.trim().length < 3) return notif('Sila nyatakan sebab penolakan.', 'ralat');
-    api('semakBayaran', { no: st.semak.No_Rujukan_Resit, keputusan: keputusan, catatan: catatan }).then(function (r) {
+    api('semakBayaran', { no: st.semak.No_Rujukan_Resit, keputusan: keputusan, catatan: catatan, kumpulan: st.semak.Bil_Kumpulan > 1 }).then(function (r) {
       notif(r.mesej, r.ok ? 'ok' : 'ralat', 6000);
       if (r.ok) { tutupModal('modalSemakBayaran'); muatBayaran(); }
     });
@@ -385,7 +508,17 @@
     const kuantiti = r.Kuantiti || (r.Kekerapan === 'Bulanan' ? '1 BULAN' : '1');
     const tunai = /tunai/i.test(x.Kaedah_Bayaran);
     const baris = [];
-    for (let i = 0; i < 10; i++) {
+    const banyak = r.item && r.item.length > 1;
+    if (banyak) {
+      // Resit gabungan: setiap item yang dibayar disenaraikan
+      r.item.forEach(function (it, i) {
+        const a = Number(it.Amaun_Bayar_RM || 0), ar = Math.floor(a + 1e-9), as = Math.round((a - ar) * 100);
+        const tp = it.Label_Bulan && it.Label_Bulan !== '-' ? ' (' + it.Label_Bulan + ' ' + it.Tahun + ')' : ' (' + it.Tahun + ')';
+        baris.push('<tr><td class="c">' + (i + 1) + '.</td><td>' + esc(it.Nama_Yuran) + '<small>' + esc(tp) + '</small></td><td class="c">' + esc(it.Kuantiti || (it.Kekerapan === 'Bulanan' ? '1 BULAN' : '1')) + '</td><td class="kanan">' + ar + '</td><td class="c">' + ('0' + as).slice(-2) + '</td></tr>');
+      });
+      for (let i = r.item.length; i < 8; i++) baris.push('<tr><td class="c">' + (i + 1) + '.</td><td></td><td></td><td></td><td></td></tr>');
+    }
+    for (let i = 0; i < (banyak ? 0 : 10); i++) {
       let label = '', q = '', a = '', b = '';
       if (i < 8) label = BARIS_RESIT[i][0];
       if (i === idx || (idx === -1 && i === 8)) {
@@ -408,7 +541,7 @@
       '<tr class="jumlah-baris"><td></td><td class="kanan"><b>Jumlah Keseluruhan</b></td><td></td><td class="kanan"><b>' + rm + '</b></td><td class="c"><b>' + ('0' + sen).slice(-2) + '</b></td></tr></tbody></table>' +
       '<div class="kotak-bawah"><div><b>Kaedah Bayaran :</b><div class="pilih-bayar"><span class="kotak-semak">' + (tunai ? '&#10003;' : '') + '</span><b>TUNAI</b><span class="kotak-semak">' + (tunai ? '' : '&#10003;') + '</span><b>ONLINE</b></div></div>' +
       '<div class="pemisah"></div><div><b>Baki Yuran / Tunggakan :</b><div class="baki-rm"><b>RM</b> <span>' + (r.Baki_Tunggakan_RM > 0.004 ? r.Baki_Tunggakan_RM.toFixed(2) : '0.00') + '</span></div></div></div>' +
-      '<div class="tt-penerima"><b>Tandatangan Penerima :</b><div class="garis-tt"></div><div class="cop">Nama / Cop Rasmi Sekolah</div></div>' +
+      '<div class="tt-penerima"><b>Tandatangan Penerima :</b><div class="garis-tt"></div><div class="cop">' + (x.Diterima_Oleh ? 'Diterima oleh: ' + esc(x.Diterima_Oleh) : (r.Pengesah ? 'Disahkan oleh: ' + esc(r.Pengesah) : 'Nama / Cop Rasmi Sekolah')) + '</div></div>' +
       '<div class="moto"><span></span><em>Pendidikan Berkualiti, Insan Sejahtera</em><span></span></div></div>';
   }
   function paparResit(no) {
@@ -459,33 +592,87 @@
   function muatYuranSaya() {
     api('yuranSaya').then(function (r) {
       if (!r.ok) return notif(r.mesej, 'ralat');
-      st.yuranSaya = r;
+      st.yuranSaya = r; st.tanda = {};
       const k = $('kandunganYuranSaya');
-      if (!r.bilanganAnak) { k.innerHTML = '<div class="card"><div class="kotak-nota">Tiada anak dipautkan kepada akaun anda lagi. Pihak sekolah akan memautkan anak anda selepas pengesahan. Sila hubungi pejabat sekolah jika perlu.</div></div>'; return; }
+      if (!r.bilanganAnak) { k.innerHTML = '<div class="card"><div class="kotak-nota"><div class="kt-tajuk">Makluman</div>Tiada anak dipautkan kepada akaun anda. Sila hubungi pejabat sekolah.</div></div>'; return; }
+      const bank = r.bank || {};
+      if (!bank.noAkaun && bank.lama && !/^Sila kemaskini/i.test(bank.lama)) bank.bank = bank.lama;
+      const semua = r.bil.concat(r.itemBaru || []);
+      const tahun = Array.from(new Set(semua.map(function (b) { return String(b.Tahun); }))).sort().reverse();
       let baki = 0; r.bil.forEach(function (b) { baki += b.Baki_Tunggakan_RM; });
-      k.innerHTML = '<div class="card"><div class="card-header"><h3>Bil Yuran Anak</h3></div>' +
-        '<div class="kotak-info"><b>Akaun bank sekolah:</b> ' + esc(r.maklumatBank) + '<br>Selepas membuat pindahan, tekan Bayar dan muat naik bukti. Bayaran disahkan oleh pihak sekolah sebelum resit dikeluarkan.</div>' +
-        '<p style="margin-bottom:10px;">Jumlah baki tertunggak: <b>' + RM(baki) + '</b></p><div class="table-responsive"><table><thead><tr><th>Pelajar</th><th>Yuran</th><th>Tempoh</th><th>Jumlah</th><th>Dibayar</th><th>Baki</th><th>Status</th><th></th></tr></thead><tbody>' +
-        (r.bil.map(function (b) {
-          return '<tr><td>' + esc(b.Nama_Pelajar) + '</td><td>' + esc(b.Nama_Yuran) + '</td><td>' + esc(tempoh(b)) + '</td><td>' + RM(b.Jumlah_Asal_RM) + '</td><td>' + RM(b.Jumlah_Dibayar_RM) + '</td><td>' + (b.Baki_Tunggakan_RM > 0 ? '<b>' + RM(b.Baki_Tunggakan_RM) + '</b>' : RM(0)) + '</td><td>' + badgeBil(b.Status_Bil) + '</td><td>' +
-            (b.Boleh_Bayar_RM > 0 ? '<button type="button" class="btn btn-primary btn-sm" data-aksi="saya-bayar" data-id="' + esc(b.ID_Bil) + '">Bayar</button>' : '') + '</td></tr>';
-        }).join('') || kosong(8, 'Belum ada bil yuran.')) + '</tbody></table></div></div>' +
-        '<div class="card"><div class="card-header"><h3>Sejarah Bayaran</h3></div><div class="table-responsive"><table><thead><tr><th>No. Rujukan</th><th>Tarikh</th><th>Pelajar</th><th>Yuran</th><th>Amaun</th><th>Status</th><th></th></tr></thead><tbody>' +
+      k.innerHTML = htmlKadBank(bank, false) +
+        '<div class="card"><div class="card-header"><h3>Bil Yuran Anak</h3><span class="teks-kecil">Jumlah tunggakan: <b>' + RM(baki) + '</b></span></div>' +
+        '<div class="bar-tapis"><select id="ysTahun" class="form-control" aria-label="Tahun"><option value="">Semua tahun</option>' + tahun.map(function (t) { return '<option' + (String(r.tahunSemasa) === t ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+        (r.anak.length > 1 ? '<select id="ysAnak" class="form-control" aria-label="Anak"><option value="">Semua anak</option>' + r.anak.map(function (a) { return '<option value="' + esc(a.ID_Pelajar) + '">' + esc(a.Nama_Pelajar) + '</option>'; }).join('') + '</select>' : '') +
+        '<select id="ysStatus" class="form-control" aria-label="Status"><option value="">Semua status</option><option>Belum Bayar</option><option>Separa</option><option>Selesai</option></select>' +
+        '<button type="button" class="btn btn-outline btn-sm" data-aksi="ys-tapis">Tapis</button><button type="button" class="btn btn-outline btn-sm" data-aksi="ys-csv">CSV</button></div>' +
+        '<div class="table-responsive"><table><thead><tr><th style="width:40px;">&#9989;</th><th>Pelajar</th><th>Item Yuran</th><th>Tempoh</th><th>Jumlah</th><th>Dibayar</th><th>Baki</th><th>Status</th></tr></thead><tbody id="tbodyYuranSaya"></tbody></table></div>' +
+        '<div class="bar-jumlah"><span>Item ditanda: <b id="ysBil">0</b> | Jumlah: <b id="ysJumlah">RM 0.00</b></span><button type="button" class="btn" id="btnBayarSekarang" data-aksi="ys-bayar" disabled>Bayar Sekarang</button></div></div>' +
+        '<div class="card"><div class="card-header"><h3>Sejarah Bayaran dan Resit</h3></div><div class="table-responsive"><table><thead><tr><th>No. Rujukan</th><th>Tarikh</th><th>Pelajar</th><th>Item Yuran</th><th>Amaun</th><th>Kaedah</th><th>Status</th><th></th></tr></thead><tbody>' +
         (r.bayaran.map(function (p) {
-          return '<tr><td>' + esc(p.No_Rujukan_Resit) + '</td><td>' + esc(p.Tarikh_Bayar) + '</td><td>' + esc(p.Nama_Pelajar) + '</td><td>' + esc(p.Nama_Yuran) + ' ' + esc(p.Label_Bulan === '-' ? '' : p.Label_Bulan) + ' ' + esc(p.Tahun) + '</td><td>' + RM(p.Amaun_Bayar_RM) + '</td><td>' + badgeBayar(p.Status_Pengesahan) + (p.Status_Pengesahan === 'Ditolak' && p.Catatan ? '<br><span class="teks-kecil">' + esc(p.Catatan) + '</span>' : '') + '</td><td>' +
+          return '<tr><td>' + esc(p.No_Rujukan_Resit) + '</td><td>' + esc(p.Tarikh_Bayar) + '</td><td>' + esc(p.Nama_Pelajar) + '</td><td>' + esc(p.Nama_Yuran) + ' ' + esc(p.Label_Bulan === '-' ? '' : p.Label_Bulan) + ' ' + esc(p.Tahun) + '</td><td>' + RM(p.Amaun_Bayar_RM) + '</td><td>' + esc(p.Kaedah_Bayaran) + (p.Di_Kaunter ? '<br><span class="teks-kecil">Diterima: ' + esc(p.Diterima_Oleh) + '</span>' : '') + '</td><td>' + badgeBayar(p.Status_Pengesahan) + (p.Status_Pengesahan === 'Ditolak' && p.Catatan ? '<br><span class="teks-kecil">' + esc(p.Catatan) + '</span>' : '') + '</td><td>' +
             (p.Status_Pengesahan === 'Disahkan' ? '<button type="button" class="btn btn-outline btn-sm" data-aksi="resit-buka" data-no="' + esc(p.No_Rujukan_Resit) + '">Resit</button>' : '') + '</td></tr>';
-        }).join('') || kosong(7, 'Belum ada bayaran dihantar.')) + '</tbody></table></div></div>';
+        }).join('') || kosong(8, 'Belum ada bayaran.')) + '</tbody></table></div></div>';
+      paparYuranSaya();
     });
   }
+  function senaraiYuranSaya() {
+    const r = st.yuranSaya; if (!r) return [];
+    const th = $('ysTahun') ? $('ysTahun').value : '', an = $('ysAnak') ? $('ysAnak').value : '', stt = $('ysStatus') ? $('ysStatus').value : '';
+    return r.bil.concat(r.itemBaru || []).filter(function (b) {
+      return (!th || String(b.Tahun) === th) && (!an || b.ID_Pelajar === an) && (!stt || b.Status_Bil === stt);
+    });
+  }
+  function paparYuranSaya() {
+    const senarai = senaraiYuranSaya();
+    $('tbodyYuranSaya').innerHTML = senarai.map(function (b) {
+      const boleh = b.Boleh_Bayar_RM > 0, k = b.Kunci;
+      return '<tr class="' + (st.tanda[k] ? 'dipilih' : '') + '"><td>' + (boleh ? '<input type="checkbox" class="sel-tanda ys-tanda" data-k="' + esc(k) + '"' + (st.tanda[k] ? ' checked' : '') + ' aria-label="Tanda ' + esc(b.Nama_Yuran) + '">' : (b.Status_Bil === 'Selesai' ? '&#10004;' : '')) + '</td>' +
+        '<td>' + esc(b.Nama_Pelajar) + '<br><span class="teks-kecil">Tahun ' + esc(b.Darjah) + ' ' + esc(b.Kelas) + '</span></td><td><b>' + esc(b.Nama_Yuran) + '</b>' + (b.Baru ? '<span class="label-baru">Yuran ' + esc(b.Tahun) + ' (Tahun ' + esc(b.Darjah) + ')</span>' : '') + '</td><td>' + esc(tempoh(b)) + '</td><td>' + RM(b.Jumlah_Asal_RM) + '</td><td>' + RM(b.Jumlah_Dibayar_RM) + '</td>' +
+        '<td>' + (b.Baki_Tunggakan_RM > 0 ? '<b>' + RM(b.Baki_Tunggakan_RM) + '</b>' : RM(0)) + (b.Baki_Tunggakan_RM > 0 && !boleh ? '<br><span class="teks-kecil">Menunggu pengesahan</span>' : '') + '</td><td>' + badgeBil(b.Status_Bil) + '</td></tr>';
+    }).join('') || kosong(8, 'Tiada bil bagi tapisan ini.');
+    kiraTanda();
+  }
+  function itemDitanda() {
+    const r = st.yuranSaya;
+    return r.bil.concat(r.itemBaru || []).filter(function (b) { return st.tanda[b.Kunci]; });
+  }
+  function kiraTanda() {
+    const item = itemDitanda();
+    const jum = item.reduce(function (a, b) { return a + b.Boleh_Bayar_RM; }, 0);
+    $('ysBil').textContent = item.length; $('ysJumlah').textContent = RM(jum);
+    $('btnBayarSekarang').disabled = !item.length;
+  }
+  function eksportYuranSaya() {
+    const baris = [['Pelajar', 'Darjah', 'Item Yuran', 'Tempoh', 'Jumlah (RM)', 'Dibayar (RM)', 'Baki (RM)', 'Status']].concat(senaraiYuranSaya().map(function (b) {
+      return [b.Nama_Pelajar, b.Darjah + ' ' + b.Kelas, b.Nama_Yuran, tempoh(b), b.Jumlah_Asal_RM.toFixed(2), b.Jumlah_Dibayar_RM.toFixed(2), b.Baki_Tunggakan_RM.toFixed(2), b.Status_Bil];
+    }));
+    muatTurunCsv(baris, 'yuran-anak-' + hariIni() + '.csv');
+  }
+  function muatTurunCsv(baris, nama) {
+    const csv = '\uFEFF' + baris.map(function (b) { return b.map(selCsv).join(','); }).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = nama; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
   let buktiData = '';
-  function bukaBayar(id) {
-    const b = st.yuranSaya && st.yuranSaya.bil.find(function (x) { return x.ID_Bil === id; });
-    if (!b) return;
+  function bukaBayar() {
+    const item = itemDitanda();
+    if (!item.length) return notif('Sila tandakan item yang hendak dibayar.', 'ralat');
+    if (item.length > (st.yuranSaya.hadItem || 20)) return notif('Maksimum ' + (st.yuranSaya.hadItem || 20) + ' item bagi satu bayaran.', 'ralat');
     buktiData = ''; $('byBukti').value = ''; $('byPratonton').style.display = 'none';
-    $('byBil').value = b.ID_Bil;
-    $('byRingkas').innerHTML = '<b>' + esc(b.Nama_Pelajar) + '</b> | ' + esc(b.Nama_Yuran) + ' ' + esc(tempoh(b)) + '<br>Baki boleh dibayar: <b>' + RM(b.Boleh_Bayar_RM) + '</b>';
-    $('byAmaun').value = b.Boleh_Bayar_RM.toFixed(2); $('byTarikh').value = hariIni(); $('byKaedah').value = 'Pindahan Bank'; $('byRujukan').value = '';
+    const b = st.yuranSaya.bank || {};
+    $('byRingkas').innerHTML = b.noAkaun ? 'Pindahan ke <b>' + esc(b.bank) + '</b> | No. Akaun <b>' + esc(b.noAkaun) + '</b> | ' + esc(b.namaAkaun) : 'Sila semak maklumat akaun bank sekolah sebelum membuat pindahan.';
+    $('byItem').innerHTML = item.map(function (x) {
+      return '<tr><td>' + esc(x.Nama_Pelajar) + '</td><td>' + esc(x.Nama_Yuran) + '</td><td>' + esc(tempoh(x)) + '</td><td style="text-align:right;"><input type="number" class="form-control input-rm by-amaun" min="0.01" step="0.01" max="' + x.Boleh_Bayar_RM.toFixed(2) + '" value="' + x.Boleh_Bayar_RM.toFixed(2) + '" data-k="' + esc(x.Kunci) + '" aria-label="Amaun ' + esc(x.Nama_Yuran) + '"></td></tr>';
+    }).join('');
+    kiraBayar();
+    $('byTarikh').value = hariIni(); $('byKaedah').value = 'Pindahan Bank'; $('byRujukan').value = '';
     bukaModal('modalBayar');
+  }
+  function kiraBayar() {
+    let jum = 0; document.querySelectorAll('.by-amaun').forEach(function (i) { jum += Number(i.value) || 0; });
+    $('byJumlah').textContent = RM(jum);
   }
   function mampatkanGambar(fail) {
     return new Promise(function (resolve, reject) {
@@ -513,7 +700,9 @@
   function hantarBayar(e) {
     e.preventDefault();
     if (!buktiData) return notif('Sila muat naik bukti bayaran.', 'ralat');
-    api('hantarBayaran', { ID_Bil: $('byBil').value, amaun: $('byAmaun').value, kaedah: $('byKaedah').value, tarikh: $('byTarikh').value, rujukan: $('byRujukan').value, bukti: buktiData }).then(function (r) {
+    const item = [];
+    document.querySelectorAll('.by-amaun').forEach(function (i) { item.push({ Kunci: i.getAttribute('data-k'), amaun: i.value }); });
+    api('hantarBayaran', { item: item, kaedah: $('byKaedah').value, tarikh: $('byTarikh').value, rujukan: $('byRujukan').value, bukti: buktiData }).then(function (r) {
       notif(r.mesej, r.ok ? 'ok' : 'ralat', 8000);
       if (r.ok) { tutupModal('modalBayar'); muatYuranSaya(); }
     });
@@ -521,7 +710,7 @@
 
   /* ===================== PENDAFTARAN KE DALAM SISTEM ===================== */
   S.muatPelajar = muatPelajar;
-  S.halaman.Pelajar = muatPelajar; S.halaman.JenisYuran = function () { muatKelasMaster(); muatJenis(); }; S.halaman.Kelas = muatKelas; S.halaman.Bil = muatBil; S.halaman.Bayaran = muatBayaran;
+  S.halaman.Pelajar = muatPelajar; S.halaman.JenisYuran = function () { muatKelasMaster(); muatJenis(); muatKadBank(); }; S.halaman.Kelas = muatKelas; S.halaman.Bil = muatBil; S.halaman.Bayaran = muatBayaran;
   S.halaman.LaporanYuran = muatLaporan; S.halaman.YuranSaya = muatYuranSaya;
   Object.assign(S.aksi, {
     'pelajar-baharu': function () { bukaPelajar(null); },
@@ -546,8 +735,12 @@
     'sem-lulus': function () { keputusanBayaran('lulus'); }, 'sem-tolak': function () { keputusanBayaran('tolak'); },
     'resit-buka': function (el) { paparResit(el.getAttribute('data-no')); },
     'muat-laporan': muatLaporan, 'eksport-tunggakan': eksportTunggakan,
-    'saya-bayar': function (el) { bukaBayar(el.getAttribute('data-id')); }
+    'ys-bayar': bukaBayar, 'ys-tapis': paparYuranSaya, 'ys-csv': eksportYuranSaya,
+    'salin-akaun': function (el) { salinTeks(el.getAttribute('data-no')); },
+    'bank-edit': bukaBank
   });
+  // Dikongsi dengan kewangan.js (halaman Kutipan Yuran)
+  S.yuran = { bukaRekodBayaran: bukaRekodBayaran, paparResit: paparResit, RM: RM, tempoh: tempoh, badgeBil: badgeBil, muatTurunCsv: muatTurunCsv, hariIni: hariIni, pilihanBulan: pilihanBulan };
 
   $('borangPelajar').addEventListener('submit', simpanPelajar);
   $('borangJenis').addEventListener('submit', simpanJenis);
@@ -556,6 +749,19 @@
   $('tapisTahunJenis').addEventListener('change', function () { st.jenisTahun = this.value; paparJenis(); });
   $('borangRekodBayaran').addEventListener('submit', simpanRekodBayaran);
   $('borangBayar').addEventListener('submit', hantarBayar);
+  $('borangEditBil').addEventListener('submit', simpanEditBil);
+  $('ebJenis').addEventListener('change', tukarJenisEdit);
+  $('borangBank').addEventListener('submit', simpanBank);
+  $('kandunganJenis').addEventListener('input', function (e) { if (e.target.classList.contains('kadar-edit')) kiraJumlahKump(e.target); });
+  $('kandunganJenis').addEventListener('change', function (e) { if (e.target.classList.contains('kadar-edit')) simpanKadar(e.target); });
+  $('kandunganJenis').addEventListener('keydown', function (e) { if (e.target.classList.contains('kadar-edit') && e.key === 'Enter') { e.preventDefault(); e.target.blur(); } });
+  $('borangRekodBayaran').addEventListener('change', function (e) { if (e.target.classList.contains('rb-tanda')) kiraRekod(); });
+  $('borangRekodBayaran').addEventListener('input', function (e) { if (e.target.classList.contains('rb-amaun')) kiraRekod(); });
+  $('borangBayar').addEventListener('input', function (e) { if (e.target.classList.contains('by-amaun')) kiraBayar(); });
+  $('kandunganYuranSaya').addEventListener('change', function (e) {
+    if (e.target.classList.contains('ys-tanda')) { const k = e.target.getAttribute('data-k'); if (e.target.checked) st.tanda[k] = true; else delete st.tanda[k]; e.target.closest('tr').classList.toggle('dipilih', e.target.checked); kiraTanda(); }
+    else if (e.target.id === 'ysTahun' || e.target.id === 'ysStatus' || e.target.id === 'ysAnak') paparYuranSaya();
+  });
   $('jbJenis').addEventListener('change', tukarJenisBil);
   $('jbBulan').addEventListener('change', function () { $('btnJanaBil').disabled = true; $('jbPratonton').style.display = 'none'; });
   $('byBukti').addEventListener('change', pilihBukti);
@@ -563,14 +769,14 @@
   $('pilihSemuaPelajar').addEventListener('change', function () { const v = this.checked; document.querySelectorAll('.pilih-pelajar').forEach(function (e) { e.checked = v; }); });
   $('tapisDarjahPelajar').addEventListener('change', paparPelajar);
   $('bilCari').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); muatBil(); } });
-  ['plNama', 'plMatrik', 'plPenjaga', 'plBapa', 'plIbu', 'plAlamat', 'jnNama', 'jnDarjah', 'jnKuantiti', 'klNama', 'bilDarjah', 'byRujukan'].forEach(function (id) {
+  ['plNama', 'plMatrik', 'plPenjaga', 'plBapa', 'plIbu', 'plAlamat', 'jnNama', 'jnDarjah', 'jnKuantiti', 'klNama', 'bilDarjah', 'byRujukan', 'rbPembayar', 'bkNama', 'bkNamaAkaun'].forEach(function (id) {
     $(id).addEventListener('input', function () { const s = this.selectionStart; this.value = this.value.toUpperCase(); try { this.setSelectionRange(s, s); } catch (x) {} });
   });
   ['plTel', 'plMyKid'].forEach(function (id) { $(id).addEventListener('input', function () { this.value = digit(this.value); }); });
-  ['modalPelajar', 'modalImportPelajar', 'modalJenisYuran', 'modalJanaBil', 'modalRekodBayaran', 'modalBayar', 'modalSemakBayaran', 'modalCetak', 'modalKelas'].forEach(function (id) {
+  ['modalPelajar', 'modalImportPelajar', 'modalJenisYuran', 'modalJanaBil', 'modalRekodBayaran', 'modalBayar', 'modalSemakBayaran', 'modalCetak', 'modalKelas', 'modalEditBil', 'modalBank'].forEach(function (id) {
     $(id).addEventListener('click', function (e) { if (e.target === $(id)) tutupModal(id); });
   });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape') ['modalPelajar', 'modalImportPelajar', 'modalJenisYuran', 'modalJanaBil', 'modalRekodBayaran', 'modalBayar', 'modalSemakBayaran', 'modalCetak', 'modalKelas'].forEach(tutupModal);
+    if (e.key === 'Escape') ['modalPelajar', 'modalImportPelajar', 'modalJenisYuran', 'modalJanaBil', 'modalRekodBayaran', 'modalBayar', 'modalSemakBayaran', 'modalCetak', 'modalKelas', 'modalEditBil', 'modalBank'].forEach(tutupModal);
   });
 })();
