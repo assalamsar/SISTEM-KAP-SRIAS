@@ -145,12 +145,12 @@
     const baris = r.data.filter(function (e) { return e.Status === 'Aktif'; }).map(function (e) {
       return '<tr><td>' + esc(e.Tarikh) + '</td><td>' + esc(e.No_Rujukan) + '</td><td>' + esc(e.No_Dokumen) + '</td><td>' + esc(e.Kategori) + ': ' + esc(e.Butiran) + (e.Pihak ? ' (' + esc(e.Pihak) + ')' : '') + '</td><td>' + esc(e.Akaun) + '</td><td class="k">' + (e.Masuk_RM ? rm2(e.Masuk_RM) : '') + '</td><td class="k">' + (e.Keluar_RM ? rm2(e.Keluar_RM) : '') + '</td><td class="k">' + rm2(e.Baki_RM) + '</td></tr>';
     }).join('');
-    const html = '<style>@page{size:A4 landscape;margin:12mm}.bt-cetak{font-family:Arial,sans-serif;font-size:10.5pt;color:#000}.bt-cetak h2{text-align:center;font-size:14pt;margin:0}.bt-cetak p.t{text-align:center;margin:2px 0 10px}.bt-cetak table{width:100%;border-collapse:collapse}.bt-cetak th,.bt-cetak td{border:1px solid #444;padding:4px 6px;vertical-align:top}.bt-cetak th{background:#eee}.bt-cetak .k{text-align:right;white-space:nowrap}.bt-cetak .tt{display:flex;justify-content:space-between;margin-top:36px}.bt-cetak .tt div{width:30%;text-align:center;border-top:1px solid #000;padding-top:4px}</style>' +
-      '<div class="bt-cetak"><h2>BUKU TUNAI ' + esc(r.sekolah) + '</h2><p class="t">' + esc(tempohTeks(r)) + ' | Dicetak ' + esc(Y.hariIni()) + '</p>' +
+    const html = '<style>@page{size:A4 landscape;margin:0}.bt-cetak{font-family:Arial,sans-serif;font-size:10.5pt;color:#000}.bt-cetak h2{text-align:center;font-size:14pt;margin:0}.bt-cetak p.t{text-align:center;margin:2px 0 10px}.bt-cetak table{width:100%;border-collapse:collapse}.bt-cetak th,.bt-cetak td{border:1px solid #444;padding:4px 6px;vertical-align:top}.bt-cetak th{background:#eee}.bt-cetak .k{text-align:right;white-space:nowrap}.bt-cetak .tt{display:flex;justify-content:space-between;margin-top:36px}.bt-cetak .tt div{width:30%;text-align:center;border-top:1px solid #000;padding-top:4px}</style>' +
+      '<table class="bingkai-cetak"><thead><tr><td></td></tr></thead><tfoot><tr><td></td></tr></tfoot><tbody><tr><td><div class="bt-cetak"><h2>BUKU TUNAI ' + esc(r.sekolah) + '</h2><p class="t">' + esc(tempohTeks(r)) + ' | Dicetak ' + esc(Y.hariIni()) + '</p>' +
       '<table><thead><tr><th>Tarikh</th><th>No. Rujukan</th><th>No. Dokumen</th><th>Butiran</th><th>Akaun</th><th>Masuk (RM)</th><th>Keluar (RM)</th><th>Baki (RM)</th></tr></thead><tbody>' +
       '<tr><td colspan="7"><b>Baki bawa ke hadapan</b></td><td class="k"><b>' + rm2(g.bakiAwal) + '</b></td></tr>' + baris +
       '<tr><td colspan="5"><b>JUMLAH</b></td><td class="k"><b>' + rm2(g.masuk) + '</b></td><td class="k"><b>' + rm2(g.keluar) + '</b></td><td class="k"><b>' + rm2(g.bakiAkhir) + '</b></td></tr></tbody></table>' +
-      '<div class="tt"><div>Disediakan oleh (Bendahari)</div><div>Disemak oleh</div><div>Disahkan oleh (Guru Besar)</div></div></div>';
+      '<div class="tt"><div>Disediakan oleh (Bendahari)</div><div>Disemak oleh</div><div>Disahkan oleh (Guru Besar)</div></div></div></td></tr></tbody></table>';
     S.cetak(html, 'Buku Tunai ' + tempohTeks(r));
   }
   function csvBT() {
