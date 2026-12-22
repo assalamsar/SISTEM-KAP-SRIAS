@@ -499,55 +499,74 @@
     ['Yuran Pendaftaran', /PENDAFTARAN/], ['Yuran Bulanan', /BULANAN|PERSEKOLAHAN/], ['Yuran Buku Teks / Aktiviti', /BUKU TEKS|BUKU KERJA|BUKU LATIHAN|AKTIVITI/],
     ['Yuran Kebajikan', /KEBAJIKAN/], ['Yuran Peperiksaan', /PEPERIKSAAN/], ['Yuran Kelas Tambahan', /KELAS TAMBAHAN/],
     ['Buku Laporan Prestasi Murid', /REKOD PRESTASI|LAPORAN PRESTASI|BUKU PRESTASI/], ['Fail Murid', /FAIL/]];
-  function htmlResit(r) {
-    const x = r.resit, nama = String(x.Nama_Yuran || '').toUpperCase();
-    let idx = -1;
-    for (let i = 0; i < BARIS_RESIT.length; i++) if (BARIS_RESIT[i][1].test(nama)) { idx = i; break; }
-    const jumlah = Number(x.Amaun_Bayar_RM || 0), rm = Math.floor(jumlah + 1e-9), sen = Math.round((jumlah - rm) * 100);
-    const tempoh = x.Label_Bulan && x.Label_Bulan !== '-' ? ' (' + x.Label_Bulan + ' ' + x.Tahun + ')' : '';
-    const kuantiti = r.Kuantiti || (r.Kekerapan === 'Bulanan' ? '1 BULAN' : '1');
-    const tunai = /tunai/i.test(x.Kaedah_Bayaran);
-    const baris = [];
+  /* Resit rasmi: gambar templat sekolah (gambar-cetak.js) + maklumat diisi di atas petak. */
+  const RS_W = 832, RS_H = 1280;
+  function rsPetak(x1, y1, x2, y2) {
+    return 'left:' + (x1 / RS_W * 100).toFixed(2) + '%;top:' + (y1 / RS_H * 100).toFixed(2) + '%;width:' + ((x2 - x1) / RS_W * 100).toFixed(2) + '%;height:' + ((y2 - y1) / RS_H * 100).toFixed(2) + '%;';
+  }
+  function rsIsi(kelas, kotak, teks) { return '<div class="rs-isi ' + kelas + '" style="' + rsPetak(kotak[0], kotak[1], kotak[2], kotak[3]) + '">' + teks + '</div>'; }
+  function pecahRM(n) { n = Math.round(Number(n || 0) * 100); return { rm: String(Math.floor(n / 100)), sen: ('0' + (n % 100)).slice(-2) }; }
+  function htmlResit(r, gambar) {
+    const x = r.resit;
     const banyak = r.item && r.item.length > 1;
-    if (banyak) {
-      // Resit gabungan: setiap item yang dibayar disenaraikan
-      r.item.forEach(function (it, i) {
-        const a = Number(it.Amaun_Bayar_RM || 0), ar = Math.floor(a + 1e-9), as = Math.round((a - ar) * 100);
-        const tp = it.Label_Bulan && it.Label_Bulan !== '-' ? ' (' + it.Label_Bulan + ' ' + it.Tahun + ')' : ' (' + it.Tahun + ')';
-        baris.push('<tr><td class="c">' + (i + 1) + '.</td><td>' + esc(it.Nama_Yuran) + '<small>' + esc(tp) + '</small></td><td class="c">' + esc(it.Kuantiti || (it.Kekerapan === 'Bulanan' ? '1 BULAN' : '1')) + '</td><td class="kanan">' + ar + '</td><td class="c">' + ('0' + as).slice(-2) + '</td></tr>');
-      });
-      for (let i = r.item.length; i < 8; i++) baris.push('<tr><td class="c">' + (i + 1) + '.</td><td></td><td></td><td></td><td></td></tr>');
+    const item = banyak ? r.item : [{ Nama_Yuran: x.Nama_Yuran, Label_Bulan: x.Label_Bulan, Tahun: x.Tahun, Amaun_Bayar_RM: x.Amaun_Bayar_RM, Kuantiti: r.Kuantiti, Kekerapan: r.Kekerapan }];
+    /* Petakan setiap item kepada baris bercetak 1-8; item lain ke baris 9-10. */
+    const baris = [];
+    for (let i = 0; i < 10; i++) baris.push({ amaun: 0, n: 0, bulan: [], tahun: '', nama: [], q: '', bulanan: true, ada: false });
+    const lain = [];
+    item.forEach(function (it) {
+      const nm = String(it.Nama_Yuran || '').toUpperCase();
+      let idx = -1;
+      for (let i = 0; i < BARIS_RESIT.length; i++) if (BARIS_RESIT[i][1].test(nm)) { idx = i; break; }
+      if (idx < 0) { lain.push(it); return; }
+      tambahBaris(baris[idx], it, BARIS_RESIT[idx][0]);
+    });
+    lain.forEach(function (it, k) { tambahBaris(baris[k < 1 ? 8 : 9], it, null); });
+    function tambahBaris(b, it, label) {
+      b.ada = true; b.n++; b.amaun += Number(it.Amaun_Bayar_RM || 0); b.tahun = it.Tahun || b.tahun;
+      if (it.Label_Bulan && it.Label_Bulan !== '-') b.bulan.push(it.Label_Bulan); else b.bulanan = false;
+      if (it.Kekerapan !== 'Bulanan') b.bulanan = false;
+      const nm = String(it.Nama_Yuran || '');
+      if (!label || nm.toUpperCase() !== label.toUpperCase()) if (b.nama.indexOf(nm) < 0) b.nama.push(nm);
+      b.q = it.Kuantiti || (it.Kekerapan === 'Bulanan' ? '1 BULAN' : '1');
     }
-    for (let i = 0; i < (banyak ? 0 : 10); i++) {
-      let label = '', q = '', a = '', b = '';
-      if (i < 8) label = BARIS_RESIT[i][0];
-      if (i === idx || (idx === -1 && i === 8)) {
-        if (i >= 8) label = esc(x.Nama_Yuran);
-        else if (BARIS_RESIT[i][0].toUpperCase() !== nama) label += ' <small>(' + esc(x.Nama_Yuran) + ')</small>';
-        q = esc(kuantiti); a = String(rm); b = ('0' + sen).slice(-2);
-        if (tempoh) label += '<small>' + esc(tempoh) + '</small>';
+    let isi = '', jumlah = 0;
+    baris.forEach(function (b, i) {
+      if (!b.ada) return;
+      jumlah += b.amaun;
+      const y1 = 572 + 32 * i, y2 = y1 + 32, p = pecahRM(b.amaun);
+      const q = b.n === 1 ? b.q : (b.bulanan ? b.n + ' BULAN' : b.n);
+      const tempoh = b.bulan.length ? (b.bulan.length > 3 ? b.bulan.length + ' bulan' : b.bulan.join(', ')) + ' ' + b.tahun : '';
+      if (i >= 8) {
+        const label = i === 9 && lain.length > 2 ? 'Lain-lain (' + (lain.length - 1) + ' item)' : b.nama.join(', ');
+        isi += rsIsi('rs-perkara', [150, y1, 455, y2], esc(label) + (tempoh ? ' <small>(' + esc(tempoh) + ')</small>' : ''));
+      } else {
+        if (tempoh) isi += rsIsi('rs-nota', [330, y1, 455, y2], esc(tempoh));
       }
-      baris.push('<tr><td class="c">' + (i + 1) + '.</td><td>' + label + '</td><td class="c">' + q + '</td><td class="kanan">' + a + '</td><td class="c">' + b + '</td></tr>');
-    }
-    return '<div class="halaman-a4 resit-rasmi">' +
-      '<div class="kepala-rasmi"><img class="rs-logo" src="' + esc(logoSumber()) + '" alt="Logo S.R.I.A.S"><div class="kepala-teks"><div class="jawi-tajuk" lang="ar" dir="rtl">سكولة رندة إسلام السلام</div>' +
-      '<div class="alamat-rasmi">SEKOLAH RENDAH ISLAM AS SALAM, KG.PADANG LALANG,<br>14120 SPG.AMPAT, SEBERANG PERAI SELATAN, PULAU PINANG</div></div></div>' +
-      '<div class="reben"><span>RESIT RASMI SEKOLAH</span></div>' +
-      '<div class="medan-resit"><div class="m-baris"><label>Tarikh</label><i>:</i><div class="kotak" style="max-width:58%;">' + esc(tarikhPanjang(x.Tarikh_Bayar)) + '</div><div class="no-resit">No.: <b>' + esc(x.No_Rujukan_Resit) + '</b></div></div>' +
-      '<div class="m-baris"><label>Diterima Daripada</label><i>:</i><div class="kotak">' + esc(x.Pembayar) + '</div></div>' +
-      '<div class="m-baris"><label>Nama Murid</label><i>:</i><div class="kotak">' + esc(x.Nama_Pelajar) + '</div></div>' +
-      '<div class="m-baris"><label>Tahun / Darjah</label><i>:</i><div class="kotak">TAHUN ' + esc(x.Darjah) + ' ' + esc(x.Kelas) + '</div></div></div>' +
-      '<table class="jadual-resit"><thead><tr><th style="width:9%;">Bil.</th><th>Perkara</th><th style="width:16%;">Kuantiti</th><th style="width:13%;">RM</th><th style="width:11%;">Sen</th></tr></thead><tbody>' + baris.join('') +
-      '<tr class="jumlah-baris"><td></td><td class="kanan"><b>Jumlah Keseluruhan</b></td><td></td><td class="kanan"><b>' + rm + '</b></td><td class="c"><b>' + ('0' + sen).slice(-2) + '</b></td></tr></tbody></table>' +
-      '<div class="kotak-bawah"><div><b>Kaedah Bayaran :</b><div class="pilih-bayar"><span class="kotak-semak">' + (tunai ? '&#10003;' : '') + '</span><b>TUNAI</b><span class="kotak-semak">' + (tunai ? '' : '&#10003;') + '</span><b>ONLINE</b></div></div>' +
-      '<div class="pemisah"></div><div><b>Baki Yuran / Tunggakan :</b><div class="baki-rm"><b>RM</b> <span>' + (r.Baki_Tunggakan_RM > 0.004 ? r.Baki_Tunggakan_RM.toFixed(2) : '0.00') + '</span></div></div></div>' +
-      '<div class="tt-penerima"><b>Tandatangan Penerima :</b><div class="garis-tt"></div><div class="cop">' + (x.Diterima_Oleh ? 'Diterima oleh: ' + esc(x.Diterima_Oleh) : (r.Pengesah ? 'Disahkan oleh: ' + esc(r.Pengesah) : 'Nama / Cop Rasmi Sekolah')) + '</div></div>' +
-      '<div class="moto"><span></span><em>Pendidikan Berkualiti, Insan Sejahtera</em><span></span></div></div>';
+      isi += rsIsi('rs-nombor', [458, y1, 571, y2], esc(q)) + rsIsi('rs-nombor kanan', [573, y1, 667, y2], p.rm) + rsIsi('rs-nombor', [669, y1, 763, y2], p.sen);
+    });
+    if (!banyak && Number(x.Amaun_Bayar_RM)) jumlah = Number(x.Amaun_Bayar_RM);
+    const pj = pecahRM(jumlah), tunai = /tunai/i.test(x.Kaedah_Bayaran);
+    const baki = Number(r.Baki_Tunggakan_RM || 0);
+    const penerima = x.Diterima_Oleh || r.Pengesah || '';
+    isi += rsIsi('rs-medan', [292, 372, 565, 404], esc(tarikhPanjang(x.Tarikh_Bayar))) +
+      rsIsi('rs-no', [648, 362, 808, 400], esc(x.No_Rujukan_Resit)) +
+      rsIsi('rs-medan', [292, 410, 760, 441], esc(x.Pembayar)) +
+      rsIsi('rs-medan', [292, 447, 760, 478], esc(x.Nama_Pelajar)) +
+      rsIsi('rs-medan', [292, 484, 760, 516], 'TAHUN ' + esc(x.Darjah) + ' ' + esc(x.Kelas)) +
+      rsIsi('rs-nombor kanan tebal', [573, 892, 667, 923], pj.rm) + rsIsi('rs-nombor tebal', [669, 892, 763, 923], pj.sen) +
+      rsIsi('rs-tanda', tunai ? [97, 983, 123, 1009] : [240, 983, 266, 1009], '&#10003;') +
+      rsIsi('rs-baki', [468, 976, 745, 1002], baki > 0.004 ? baki.toFixed(2) : '0.00') +
+      (penerima ? rsIsi('rs-penerima', [250, 1100, 580, 1131], esc(penerima)) : '');
+    return '<div class="halaman-a4 resit-rasmi resit-gambar"><div class="resit-bingkai"><img class="resit-latar" src="' + gambar.resit.src + '" alt="Resit Rasmi Sekolah">' + isi + '</div></div>';
   }
   function paparResit(no) {
-    api('dataResit', { no: no }).then(function (r) {
+    const gambar = S.muatGambarCetak ? S.muatGambarCetak().catch(function () { return null; }) : Promise.resolve(null);
+    Promise.all([api('dataResit', { no: no }), gambar]).then(function (h) {
+      const r = h[0];
       if (!r.ok) return notif(r.mesej, 'ralat');
-      S.cetak(htmlResit(r), 'Resit ' + no);
+      if (!h[1]) return notif('Templat resit tidak dijumpai. Pastikan fail gambar-cetak.js dimuat naik ke GitHub (folder yang sama dengan index.html).', 'ralat', 10000);
+      S.cetak(htmlResit(r, h[1]), 'Resit ' + no);
     });
   }
 
