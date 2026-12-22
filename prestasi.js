@@ -100,12 +100,27 @@
   const SUBJEK_REKOD = [
     ['AS', 'Amali Solat', 'عملي صلاة'], ['PCHI', 'Penghayatan Cara Hidup Islam (PCHI)', 'ڤڠحياتن چارا هيدوڤ اسلام (PCHI)'], ['AQ', 'Al-Quran', 'القراءن'],
     ['IB', 'Ibadah', 'عبادة'], ['AK', 'Akidah', 'عقيدة'], ['LQ', 'Bahasa Arab', 'اللغة العربية'], ['AKH', 'Akhlak', 'أخلاق'], ['SR', 'Sirah', 'سيرة'], ['AD', 'Adab', 'ادب']];
-  const KULIT_GAMBAR = 'kulit-buku-rekod.jpg', KULIT_W = 1206, KULIT_H = 1768;
-  /* Kedudukan petak dalam gambar kulit (piksel gambar asal). */
+  /* Gambar templat cetakan dibenamkan dalam gambar-cetak.js (window.SRIAS_GAMBAR); dimuat apabila perlu. */
+  const KULIT_W = 885, KULIT_H = 1259;
+  let janjiGambar = null;
+  function muatGambar() {
+    if (window.SRIAS_GAMBAR) return Promise.resolve(window.SRIAS_GAMBAR);
+    if (janjiGambar) return janjiGambar;
+    janjiGambar = new Promise(function (ok, gagal) {
+      const sc = document.createElement('script');
+      sc.src = 'gambar-cetak.js?v=3.9.5';
+      sc.onload = function () { window.SRIAS_GAMBAR ? ok(window.SRIAS_GAMBAR) : gagal(new Error('kosong')); };
+      sc.onerror = function () { janjiGambar = null; gagal(new Error('tiada')); };
+      document.head.appendChild(sc);
+    });
+    return janjiGambar;
+  }
+  const muatKulit = muatGambar;
+  /* Kedudukan petak dalam gambar kulit depan (piksel gambar). */
   function petak(x1, y1, x2, y2) {
     return 'left:' + (x1 / KULIT_W * 100).toFixed(2) + '%;top:' + (y1 / KULIT_H * 100).toFixed(2) + '%;width:' + ((x2 - x1) / KULIT_W * 100).toFixed(2) + '%;height:' + ((y2 - y1) / KULIT_H * 100).toFixed(2) + '%;';
   }
-  function halamanKulit(m, rekod) {
+  function halamanKulit(m, rekod, kulit) {
     /* Sejarah kelas daripada rekod peperiksaan + kelas semasa (maksimum 5 baris). */
     const kelas = [], ada = {};
     (rekod || []).concat([{ Darjah: m.Darjah, Kelas: m.Kelas }]).forEach(function (r) {
@@ -113,16 +128,19 @@
       if (!r.Darjah || ada[k]) return; ada[k] = true; kelas.push({ Darjah: r.Darjah, Kelas: r.Kelas || '' });
     });
     const semasa = String(m.Darjah) + '|' + String(m.Kelas || '');
-    const ROW = [[1151, 1232], [1233, 1314], [1315, 1396], [1397, 1478], [1479, 1561]];
-    let isi = '<div class="kl-isi kl-nama" style="' + petak(148, 851, 816, 947) + '">' + esc(m.Nama_Pelajar) + '</div>' +
-      '<div class="kl-isi" style="' + petak(148, 951, 816, 1047) + '">' + esc(m.No_MyKid) + '</div>';
+    const ROW = [[814, 872], [873, 930], [932, 989], [990, 1047], [1049, 1106]];
+    let isi = '<div class="kl-isi kl-nama" style="' + petak(125, 606, 601, 673) + '">' + esc(m.Nama_Pelajar) + '</div>' +
+      '<div class="kl-isi" style="' + petak(125, 678, 601, 745) + '">' + esc(m.No_MyKid) + '</div>';
     kelas.slice(-5).forEach(function (k, i) {
       const y = ROW[i];
-      isi += '<div class="kl-isi" style="' + petak(820, y[0], 1044, y[1]) + '">' + esc(k.Darjah) + '</div>' +
-        '<div class="kl-isi kl-kelas" style="' + petak(657, y[0], 816, y[1]) + '">' + esc(k.Kelas) + '</div>' +
-        '<div class="kl-isi kl-kecil" style="' + petak(148, y[0], 653, y[1]) + '">' + ((String(k.Darjah) + '|' + String(k.Kelas)) === semasa ? esc(m.Guru_Kelas) : '') + '</div>';
+      isi += '<div class="kl-isi" style="' + petak(605, y[0], 763, y[1]) + '">' + esc(k.Darjah) + '</div>' +
+        '<div class="kl-isi kl-kelas" style="' + petak(488, y[0], 601, y[1]) + '">' + esc(k.Kelas) + '</div>' +
+        '<div class="kl-isi kl-kecil" style="' + petak(125, y[0], 484, y[1]) + '">' + ((String(k.Darjah) + '|' + String(k.Kelas)) === semasa ? esc(m.Guru_Kelas) : '') + '</div>';
     });
-    return '<div class="halaman-a4 buku-rekod kulit-baru"><div class="kulit-bingkai"><img class="kulit-latar" src="' + KULIT_GAMBAR + '" alt="Kulit Buku Rekod Prestasi Murid">' + isi + '</div></div>';
+    return '<div class="halaman-a4 buku-rekod kulit-penuh"><div class="kulit-bingkai"><img class="kulit-latar" src="' + kulit.depan.src + '" alt="Muka hadapan Buku Rekod Prestasi Murid">' + isi + '</div></div>';
+  }
+  function halamanBelakang(kulit) {
+    return '<div class="halaman-a4 buku-rekod kulit-penuh"><div class="kulit-bingkai"><img class="kulit-latar" src="' + kulit.belakang.src + '" alt="Muka belakang Buku Rekod Prestasi Murid"></div></div>';
   }
   const OMBAK_ATAS = '<svg class="ombak ombak-atas" viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H600V70C520 20 440 10 360 50S180 150 90 120 0 90 0 90Z" fill="#dedede"/><path d="M0 0H600V30C500 0 430 30 340 70S160 130 60 100 0 60 0 60Z" fill="#ececec"/></svg>';
   const OMBAK_BAWAH = '<svg class="ombak ombak-bawah" viewBox="0 0 600 220" preserveAspectRatio="none" aria-hidden="true"><path d="M0 220H600V20C540 80 470 120 380 120S200 60 110 110 0 200 0 200Z" fill="#e3e3e3"/><path d="M0 220H600V110C520 150 450 175 350 170S170 140 80 175 0 220 0 220Z" fill="#d6d6d6"/></svg>';
@@ -175,13 +193,16 @@
       baris + '</tbody></table><div class="rk-kaki" dir="ltr">' + esc(m.Nama_Pelajar) + ' &middot; ' + esc(rek.Darjah || m.Darjah) + ' ' + esc(rek.Kelas || m.Kelas || '') + '</div></div>';
   }
   function cetakBuku(ids) {
-    api('dataRekodMurid', { ids: ids }).then(function (r) {
+    Promise.all([api('dataRekodMurid', { ids: ids }), muatKulit().catch(function () { return null; })]).then(function (hasil) {
+      const r = hasil[0], kulit = hasil[1];
       if (!r.ok) return notif(r.mesej, 'ralat', 8000);
+      if (!kulit) notif('Gambar kulit Buku Rekod tidak dijumpai. Pastikan fail gambar-cetak.js dimuat naik ke GitHub (folder yang sama dengan index.html).', 'ralat', 10000);
       let h = '';
       r.data.forEach(function (d) {
-        h += halamanKulit(d.murid, d.rekod) + halamanMaklumat(d.murid);
+        h += (kulit ? halamanKulit(d.murid, d.rekod, kulit) : '') + halamanMaklumat(d.murid);
         if (!d.rekod.length) h += '<div class="halaman-a4 buku-rekod rekod-baru"><div class="kosong-blok">Belum ada keputusan peperiksaan untuk ' + esc(d.murid.Nama_Pelajar) + '.</div></div>';
         d.rekod.forEach(function (rek) { h += halamanRekod(d.murid, rek); });
+        if (kulit) h += halamanBelakang(kulit);
       });
       S.cetak(h, 'Buku Rekod Prestasi Murid (' + r.data.length + ' pelajar)');
     });
@@ -191,6 +212,8 @@
     cetakBuku(st.data.pelajar.map(function (p) { return p.ID_Pelajar; }).slice(0, 40));
   }
 
+  S.muatGambarCetak = muatGambar;
+  S.bukuRekod = { halamanRekod: halamanRekod, halamanKulit: halamanKulit };
   S.halaman.Prestasi = muatHalaman;
   Object.assign(S.aksi, {
     'pr-muat': muatKelas, 'pr-lihat': function (el) { lihat(el.getAttribute('data-id')); },
