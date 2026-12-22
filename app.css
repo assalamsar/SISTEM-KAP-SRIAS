@@ -267,7 +267,7 @@ details.lanjutan summary { cursor: pointer; font-weight: 600; color: var(--utama
 .in-skala { width: 100%; min-width: 90px; }
 
 /* ===== Cetakan A4: resit dan slip ===== */
-@page { size: A4; margin: 10mm; }
+@page { size: A4; margin: 0; }
 .halaman-a4 { width: 190mm; max-width: 100%; margin: 0 auto 18px; padding: 10mm; border: 1px solid var(--sempadan); background: #fff; color: #1b1230; box-sizing: border-box; font-size: 10pt; line-height: 1.4; }
 .rs-bar { height: 6px; background: linear-gradient(90deg, var(--utama-gelap), var(--utama-cerah)); border-radius: 3px; margin-bottom: 14px; }
 .rs-kepala { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed #d9cce8; }
@@ -326,7 +326,7 @@ details.lanjutan summary { cursor: pointer; font-weight: 600; color: var(--utama
    VERSI 3.5.0: REKA BENTUK BAHARU (mesra semua peringkat umur)
    Tulisan lebih besar, kontras lebih jelas, butang besar, susunan lega.
    ===================================================================== */
-html { font-size: 16px; }
+html { font-size: 14.5px; }
 body { font-size: 1rem; line-height: 1.6; }
 h1, h2, h3, h4 { letter-spacing: .1px; }
 .form-group label, .lbl { font-size: .92rem; margin-bottom: 6px; }
@@ -582,7 +582,7 @@ td { padding: 13px 14px; }
 .kotak-tt > div:first-child { border-left: 0; }
 
 @media print {
-  @page { size: A4; margin: 10mm; }
+  @page { size: A4; margin: 0; }
   .halaman-a4 { box-shadow: none; }
   .resit-rasmi, .slip-rasmi, .senarai-yuran, .buku-rekod { page-break-inside: avoid; break-inside: avoid; }
   .jadual-resit th, .reben, .jadual-resit .jumlah-baris td, .jadual-slip thead th, .jadual-slip tbody tr td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -745,3 +745,72 @@ tr.dipilih td { background: #f6f0fb; }
 .rk-jadual .c { white-space: nowrap; font-size: 10.5pt; padding: 2px 4px; }
 .rk-kepala th { font-size: 12pt; padding: 2px 4px; }
 .kl-isi.kl-kelas { font-size: 9.5pt; padding: 0 1px; }
+
+/* =====================================================================
+   v3.9.5: Cetakan tanpa kepala/kaki pelayar (jidar halaman 0, ruang tepi di dalam halaman),
+   halaman tepat A4 dan di tengah; kulit depan/belakang penuh satu halaman.
+   ===================================================================== */
+.buku-rekod.kulit-penuh { padding: 0; overflow: hidden; }
+.kulit-penuh .kulit-bingkai { position: relative; width: 100%; aspect-ratio: 885 / 1259; margin: 0 auto; }
+.kulit-penuh .kulit-latar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.bingkai-cetak { width: 100%; border-collapse: collapse; }
+.bingkai-cetak > thead td, .bingkai-cetak > tfoot td { height: 10mm; padding: 0; border: 0; }
+.bingkai-cetak > tbody > tr > td { padding: 0 12mm; border: 0; }
+@media print {
+  html, body { margin: 0 !important; padding: 0 !important; }
+  #cetakKandungan { margin: 0 !important; padding: 0 !important; }
+  .halaman-a4 { width: 210mm !important; max-width: none !important; margin: 0 auto !important; padding: 12mm 14mm !important; box-sizing: border-box !important; }
+  .halaman-a4.buku-rekod { height: 297mm !important; min-height: 0 !important; overflow: hidden; }
+  .halaman-a4.kulit-penuh { padding: 0 !important; }
+  .kulit-penuh .kulit-bingkai { width: 210mm; height: 297mm; aspect-ratio: auto; }
+  .halaman-a4.jm-a4 { width: 297mm !important; padding: 8mm !important; }
+}
+/* Resit rasmi atas gambar templat */
+.halaman-a4.resit-gambar { padding: 0; border: 0; background: transparent; }
+.resit-bingkai { position: relative; width: 100%; max-width: 150mm; aspect-ratio: 832 / 1280; margin: 0 auto; border: 1px solid #ddd; }
+.resit-latar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+.rs-isi { position: absolute; display: flex; align-items: center; box-sizing: border-box; padding: 0 1.2%; overflow: hidden; white-space: nowrap; color: #0b2a8a; font-family: Arial, Helvetica, sans-serif; line-height: 1.1; }
+.rs-medan { font-size: 10pt; font-weight: 700; text-transform: uppercase; }
+.rs-no { overflow: visible; padding: 0; font-size: 9pt; font-weight: 700; color: #b3213f; }
+.rs-nombor { justify-content: center; font-size: 9.5pt; font-weight: 700; }
+.rs-nombor.kanan { justify-content: flex-end; padding-right: 3%; }
+.rs-nombor.tebal { font-size: 10.5pt; }
+.rs-nota { justify-content: flex-end; font-size: 6.5pt; color: #444; text-overflow: ellipsis; }
+.rs-perkara { font-size: 8.5pt; font-weight: 700; }
+.rs-perkara small { font-weight: 400; font-size: 6.5pt; margin-left: 4px; }
+.rs-tanda { justify-content: center; font-size: 15pt; font-weight: 900; padding: 0; }
+.rs-baki { font-size: 11pt; font-weight: 700; padding-left: 2%; }
+.rs-penerima { justify-content: center; font-size: 9pt; font-weight: 700; text-transform: uppercase; }
+@media print {
+  .halaman-a4.resit-gambar { padding: 12mm 0 !important; }
+  .resit-bingkai { max-width: none; width: auto; height: 273mm; border: 0; }
+  .rs-isi, .resit-latar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+/* Slip Darjah 5 (ikut slip rasmi) */
+.slip5 { position: relative; border: 1.6px solid #333 !important; box-shadow: 3px 3px 0 #bbb; }
+.sl5-pin { position: absolute; top: -10px; left: 6px; width: 26px; height: 26px; }
+.sl5-lipat { position: absolute; top: -1px; right: -1px; width: 22px; height: 22px; background: linear-gradient(225deg, #fff 50%, #d9d9d9 50%); border-left: 1px solid #999; border-bottom: 1px solid #999; }
+.sl5-kepala { display: flex; align-items: center; gap: 18px; padding: 0 4mm; }
+.sl5-kepala .rs-logo { width: 84px; height: 84px; object-fit: contain; }
+.sl5-teks { flex: 1; }
+.sl5-jawi { font-family: "Amiri", "Scheherazade New", "Traditional Arabic", serif; font-size: 30pt; font-weight: 700; color: #1d9b33; line-height: 1.15; text-align: left; padding-left: 6mm; }
+.sl5-nama { font-family: "Times New Roman", serif; font-weight: 700; font-size: 13pt; }
+.sl5-alamat { font-family: "Times New Roman", serif; font-weight: 700; font-size: 9pt; line-height: 1.6; }
+.slip5 .tajuk-jawi { font-weight: 700; }
+.slip5 .maklumat-jawi { font-size: 13pt; }
+.slip5 .jadual-slip td.tt { vertical-align: top; text-align: right; }
+.slip5 .ringkas-jawi { width: 46%; margin-right: auto; margin-top: 20px; }
+@media print {
+  .slip5 { box-shadow: none; }
+  .halaman-a4.slip5 { height: 297mm !important; }
+  .sl5-pin, .sl5-lipat, .sl5-jawi { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media print {
+  .halaman-a4.slip5 { border: 0 !important; outline: 1.6px solid #333; outline-offset: -8mm; padding: 16mm 18mm !important; }
+  .slip5 .sl5-pin { top: 4mm; left: 10mm; }
+  .slip5 .sl5-lipat { top: 8mm; right: 8mm; }
+}
+/* v3.9.5: nama penuh subjek pada kepala jadual markah */
+th.th-subjek { white-space: normal; min-width: 78px; max-width: 120px; line-height: 1.25; font-size: .78rem; text-transform: none; letter-spacing: 0; vertical-align: bottom; }
+.jadual-cetak-markah th.th-subjek { min-width: 0; font-size: 6.5pt; }
+input.in-ulasan { min-width: 240px; }
