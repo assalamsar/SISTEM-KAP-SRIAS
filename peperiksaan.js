@@ -31,34 +31,82 @@
     const idx = function (k) { const i = URUTAN_SUBJEK.indexOf(k); return i < 0 ? 99 : i; };
     return senarai.slice().sort(function (a, b) { return idx(a.Kod) - idx(b.Kod); });
   }
-  /* Slip Keputusan: format "Rekod Prestasi Pelajar" (Jawi, A4) */
-  function htmlSlip(s, sekolah, status, tarikhCetak) {
+  /* Slip Keputusan Darjah 5: format "Rekod Prestasi Pelajar" (Jawi, A4) ikut slip rasmi sekolah. */
+  const PIN_SVG = '<svg class="sl5-pin" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2l8 8-2 1-3-1-4 4 1 5-2 2-4-5-5 5H2v-1l5-5-5-4 2-2 5 1 4-4-1-3z" fill="#e8c51f" stroke="#7a6200" stroke-width="1"/></svg>';
+  function htmlSlip5(s, sekolah, status) {
     const sementara = status !== 'Diterbitkan';
     const sub = susunSubjek(s.Subjek), n = sub.length, per = Math.max(1, Math.ceil(n / 3));
-    const kump = [['تندا تاڠن ݢورو کلس', 'Guru Kelas'], ['تندا تاڠن ݢورو بسر', 'Guru Besar'], ['تندا تاڠن وارث', 'Waris']];
+    const kump = ['تندا تاڠن ڬورو كلس :', 'تندا تاڠن ڬورو بسر :', 'تندا تاڠن واريث :'];
     const baris = sub.map(function (x, i) {
       const g = Math.floor(i / per);
-      const tt = i % per === 0 ? '<td class="tt" rowspan="' + Math.min(per, n - i) + '"><div class="tt-label" lang="ar">' + kump[Math.min(g, 2)][0] + ' :</div><div class="tt-kecil">' + kump[Math.min(g, 2)][1] + '</div></td>' : '';
-      return '<tr>' + tt + '<td class="c gred">' + esc(x.Gred) + '</td><td class="c">' + esc(x.Markah) + '</td><td class="subjek" lang="ar">' + esc(x.Jawi || JAWI_LALAI[x.Kod] || x.Nama) + '</td></tr>';
+      const tt = i % per === 0 ? '<td class="tt" rowspan="' + Math.min(per, n - i) + '"><div class="tt-label" lang="ar">' + kump[Math.min(g, 2)] + '</div></td>' : '';
+      return '<tr><td class="subjek" lang="ar">' + esc(x.Jawi || JAWI_LALAI[x.Kod] || x.Nama) + '</td><td class="c">' + esc(x.Markah) + '</td><td class="c gred">' + esc(x.Gred) + '</td>' + tt + '</tr>';
     }).join('');
     const peratus = s.Purata === null || s.Purata === undefined ? '-' : Math.round(s.Purata);
-    return '<div class="halaman-a4 slip-rasmi">' + (sementara ? '<div class="cap-sementara">SEMENTARA</div>' : '') +
-      '<div class="kepala-rasmi"><img class="rs-logo" src="' + esc(logoSumber()) + '" alt="Logo"><div class="kepala-teks"><div class="jawi-tajuk" lang="ar" dir="rtl">سكولة رندة إسلام السلام</div><div class="nama-latin">Sekolah Rendah Islam As-Salam</div><div class="alamat-latin">Kampung Padang Lalang, 14120 Simpang Ampat<br>Seberang Perai Selatan, Pulau Pinang</div></div></div><hr class="garis-kepala">' +
+    const r = function (label, nilai) { return '<div><span>' + label + '</span><i>:</i><b dir="ltr">' + nilai + '</b></div>'; };
+    return '<div class="halaman-a4 slip-rasmi slip5">' + PIN_SVG + '<div class="sl5-lipat"></div>' + (sementara ? '<div class="cap-sementara">SEMENTARA</div>' : '') +
+      '<div class="sl5-kepala"><img class="rs-logo" src="' + esc(logoSumber()) + '" alt="Logo"><div class="sl5-teks"><div class="sl5-jawi" lang="ar" dir="rtl">سكوله رنده اسلام السلام</div><div class="sl5-nama">Sekolah Rendah Islam As-Salam</div><div class="sl5-alamat">Kampung Padang Lalang, 14120 Simpang Ampat<br>Seberang Perai Selatan, Pulau Pinang</div></div></div><hr class="garis-kepala">' +
       '<h3 class="tajuk-jawi" lang="ar" dir="rtl">ريكود ڤريستاسي ڤلاجر ' + esc(s.Tahun) + '</h3>' +
-      '<div class="maklumat-jawi" dir="rtl" lang="ar"><div><span>نام مورید :</span> <b>' + esc(s.Nama_Pelajar) + '</b></div><div><span>کلس :</span> <b>' + esc(s.Darjah) + ' ' + esc(s.Kelas) + '</b></div>' +
-      '<div><span>نام ݢورو :</span> <b>' + esc(s.Guru_Kelas || '-') + '</b></div><div><span>ڤريكساءن :</span> <b>' + esc(s.Peperiksaan) + '</b></div></div>' +
-      '<table class="jadual-slip" dir="rtl" lang="ar"><thead><tr><th>سوبجيک</th><th>مرکه سوبجيک (' + esc(s.MarkahPenuh) + ')</th><th>ݢريد</th><th>تندا تاڠن</th></tr></thead><tbody>' + baris + '</tbody></table>' +
-      '<div class="ringkas-jawi" dir="rtl" lang="ar"><div><span>جوملة مرکه</span><i>:</i><b dir="ltr">' + (s.JumlahPenuh ? dua0(s.Jumlah) + ' / ' + dua0(s.JumlahPenuh) : '-') + '</b></div>' +
-      '<div><span>ڤراتوس</span><i>:</i><b dir="ltr">' + peratus + ' %</b></div><div><span>ݢريد</span><i>:</i><b dir="ltr">' + esc(s.Gred || '-') + '</b></div>' +
-      '<div><span>کدودوقن</span><i>:</i><b dir="ltr">' + (s.Kedudukan ? esc(s.Kedudukan) + ' / ' + esc(s.JumlahPelajar) : '-') + '</b></div></div>' +
-      (s.Ulasan ? '<div class="ulasan-slip"><b>Ulasan guru:</b> ' + esc(s.Ulasan) + '</div>' : '') +
-      '<div class="skala-slip">Skala gred: ' + s.Skala.map(function (g) { return esc(g.Nama_Gred) + ' (' + g.Markah_Min + '% ke atas)'; }).join(' | ') + '. Dicetak ' + esc(tarikhPanjang(tarikhCetak)) + '.</div></div>';
+      '<div class="maklumat-jawi" dir="rtl" lang="ar"><div><span>نام موريد :</span> <b>' + esc(s.Nama_Pelajar) + '</b></div><div><span>كلس :</span> <b>' + esc(s.Darjah) + ' ' + esc(s.Kelas) + '</b></div>' +
+      '<div><span>نام ڬورو :</span> <b>' + esc(s.Guru_Kelas || '-') + '</b></div><div><span>ڤڤريقساٴن :</span> <b>' + esc(s.Peperiksaan) + '</b></div></div>' +
+      '<table class="jadual-slip" dir="rtl" lang="ar"><thead><tr><th>سوبجيک</th><th>مرکه سوبجيک (' + esc(s.MarkahPenuh) + ')</th><th>ڬريد</th><th>تندا تاڠن</th></tr></thead><tbody>' + baris + '</tbody></table>' +
+      '<div class="ringkas-jawi" dir="rtl" lang="ar">' + r('جوملە مرکه', s.JumlahPenuh ? dua0(s.Jumlah) + ' /' + dua0(s.JumlahPenuh) : '-') + r('ڤراتوس', peratus + ' %') +
+      r('ڬريد', esc(s.Gred || '-')) + r('كدودوقن', s.Kedudukan ? esc(s.Kedudukan) + ' / ' + esc(s.JumlahPelajar) : '-') + '</div></div>';
+  }
+  /* Ulasan guru pilihan (boleh dipilih atau ditaip sendiri). */
+  const ULASAN_PILIHAN = [
+      "Tahniah atas kejayaan anda yang cemerlang. Teruskan berusaha untuk kejayaan lebih cemerlang untuk masa depan yang gemilang.",
+      "Sekalung tahniah atas kejayaan anda. Teruskan usaha dengan lebih gigih untuk kejayaan lebih baik.",
+      "Prestasi anda memberangsangkan. Usaha lagi untuk kejayaan yang lebih cemerlang.",
+      "Pencapaian anda pada tahap yang memuaskan. Berikan lebih tumpuan kepada mata pelajaran tertentu.",
+      "Kejayaan tertakluk kepada daya usaha anda. Oleh itu tingkatkan usaha anda untuk kejayaan yang lebih baik daripada hari ini.",
+      "Usaha anda telah menunjukkan hasil yang agak baik. Gandakan usaha anda untuk mencapai kejayaan yang lebih baik.",
+      "Tingkatkan usaha anda. Anda pasti akan berjaya dengan lebih baik daripada hari ini.",
+      "Hargailah masa dan tingkatkan usaha anda.",
+      "Pencapaian masih lemah. Tingkatkan usaha dan ubah sikap demi masa depan anda.",
+      "Hargailah masa dan buangkan sikap kerap ponteng kelas.",
+      "Pencapaian memuaskan. Teruskan usaha anda. Anda pasti berjaya.",
+      "Berusaha dengan lebih gigih untuk berjaya.",
+      "Pencapaian agak lemah. Perlu lebih banyak mengulangkaji pelajaran.",
+      "Jangan jadikan kekurangan sebagai beban, itu hanya akan membuatmu sulit untuk berlari mengejar impianmu",
+      "Anda seorang yang berpotensi untuk berjaya. Tingkatkan keyakinan anda dan berikan sepenuhnya tumpuan ketika belajar.",
+      "Hidup adalah satu kesilapan yang berterusan di mana kita belajar untuk menjadi sempurna.",
+      "Tanamkan minat sentiasa mahu belajar dan teruskan usaha.",
+      "Kebolehan anda boleh digilap lagi. Teruskan usaha anda untuk lebih berjaya.",
+      "Kegagalan hanyalah satu peluang untuk anda mencuba lagi untuk berjaya.",
+      "Bertanggungjawab dalam melaksanakan tugasan yang diberikan.",
+      "Tahniah. Teruskan usaha ini Tahniah kerana lulus bagi semua mata pelajaran.",
+      "Pelajar ini telah menunjukkan kehadiran 100%.",
+      "Anda sungguh bersemangat kerana kehadiran yang penuh dapat membantu ke arah kemerlangan dalam pelajaran",
+      "Tahniah atas kecemerlangan. Teruskan berusaha untuk kejayaan lebih cemerlang untuk masa depan yang gemilang.",
+      "Seorang yang tekun dan berkeupayaan menyiapkan tugasan yang diberi dengan baik, mampu menguasai dan memahami apa yang diajar oleh guru dengan baik dan berfokus, berpotensi tinggi untuk lebih cemerlang. Tingkatkan usaha."
+  ];
+  function pastikanSenaraiUlasan() {
+    if (document.getElementById('senaraiUlasan')) return;
+    const dl = document.createElement('datalist'); dl.id = 'senaraiUlasan';
+    dl.innerHTML = ULASAN_PILIHAN.map(function (u) { return '<option value="' + esc(u) + '"></option>'; }).join('');
+    document.body.appendChild(dl);
+  }
+  /* Darjah 5: slip hijau. Darjah 1-4: Buku Rekod ungu (kulit hadapan + halaman Rekod Prestasi). */
+  function htmlSlip(s, sekolah, status, tarikhCetak, gambar) {
+    if (String(s.Darjah) === '5' || !S.bukuRekod) return htmlSlip5(s, sekolah, status);
+    const m = { Nama_Pelajar: s.Nama_Pelajar, No_MyKid: s.No_MyKid || '', Darjah: s.Darjah, Kelas: s.Kelas, Guru_Kelas: s.Guru_Kelas };
+    const rek = Object.assign({}, s, { Status_Sesi: status });
+    return (gambar ? S.bukuRekod.halamanKulit(m, [rek], gambar) : '') + S.bukuRekod.halamanRekod(m, rek);
+  }
+  function denganGambar(senarai, fn) {
+    const perlu = senarai.some(function (s) { return String(s.Darjah) !== '5'; });
+    const g = perlu && S.muatGambarCetak ? S.muatGambarCetak().catch(function () { return null; }) : Promise.resolve(null);
+    g.then(function (gambar) {
+      if (perlu && !gambar) notif('Gambar kulit Buku Rekod tidak dijumpai. Pastikan fail gambar-cetak.js dimuat naik ke GitHub.', 'ralat', 8000);
+      fn(gambar);
+    });
   }
   function cetakSlip(sesi, ids) {
     api('dataSlip', { sesi: sesi, ids: ids }).then(function (r) {
       if (!r.ok) return notif(r.mesej, 'ralat', 8000);
       if (r.tiadaMarkah.length) notif('Tiada markah bagi: ' + r.tiadaMarkah.slice(0, 4).join(', ') + (r.tiadaMarkah.length > 4 ? ' ...' : '') + '. Slip dilangkau.', 'ralat', 7000);
-      S.cetak(r.slip.map(function (s) { return htmlSlip(s, r.sekolah, r.status, r.tarikhCetak); }).join(''), 'Slip Peperiksaan (' + r.slip.length + ')');
+      denganGambar(r.slip, function (gambar) { S.cetak(r.slip.map(function (s) { return htmlSlip(s, r.sekolah, r.status, r.tarikhCetak, gambar); }).join(''), 'Slip Peperiksaan (' + r.slip.length + ')'); });
     });
   }
 
@@ -87,13 +135,14 @@
       const info = $('mkInfo'); info.style.display = 'block';
       info.innerHTML = '<b>' + esc(r.sesi.Nama_Peperiksaan) + ' ' + esc(r.sesi.Tahun) + '</b> | Markah penuh setiap subjek: <b>' + esc(r.sesi.Markah_Penuh) + '</b> | Status: <b>' + esc(r.sesi.Status_Kunci) + '</b> | ' + r.pelajar.length + ' pelajar' +
         (r.boleh_edit ? '<br>Taip markah 0 hingga ' + esc(r.sesi.Markah_Penuh) + ' (subjek bertanda <b>Gred</b> pilih gred), atau <b>TH</b> jika tidak hadir. Biarkan kosong jika belum ada. Tekan Enter untuk turun ke pelajar seterusnya. Jangan lupa tekan Simpan.' : '<br><b>Hanya baca:</b> sesi ini telah Dikunci atau Diterbitkan. Minta Admin membukanya semula jika perlu pindaan.');
-      $('mkHead').innerHTML = '<tr><th>Bil</th><th class="kol-nama">Nama Pelajar</th>' + r.subjek.map(function (s) { return '<th title="' + esc(s.Nama) + '">' + esc(s.Kod) + (s.Jenis === 'Gred' ? '<br><small>Gred</small>' : '') + '</th>'; }).join('') + '<th>Jumlah</th><th>Peratus</th><th>Gred</th><th>Kedudukan</th><th>Ulasan Guru</th></tr>';
+      pastikanSenaraiUlasan();
+      $('mkHead').innerHTML = '<tr><th>Bil</th><th class="kol-nama">Nama Pelajar</th>' + r.subjek.map(function (s) { return '<th class="th-subjek" title="' + esc(s.Kod) + '">' + esc(s.Nama) + (s.Jenis === 'Gred' ? '<br><small>Gred</small>' : '') + '</th>'; }).join('') + '<th>Jumlah</th><th>Peratus</th><th>Gred</th><th>Kedudukan</th><th>Ulasan Guru</th></tr>';
       $('mkBody').innerHTML = r.pelajar.map(function (p, i) {
         return '<tr data-id="' + esc(p.ID_Pelajar) + '"><td>' + (i + 1) + '</td><td class="kol-nama"><b>' + esc(p.Nama_Pelajar) + '</b></td>' +
           r.subjek.map(function (s) { const v = p.markah[s.Kod];
             if (s.Jenis === 'Gred') return '<td><select class="form-control in-markah in-gred" data-kod="' + esc(s.Kod) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="' + esc(s.Nama) + ' ' + esc(p.Nama_Pelajar) + '"><option value=""></option>' + r.skala.map(function (g) { return '<option' + (v === g.Nama_Gred ? ' selected' : '') + '>' + esc(g.Nama_Gred) + '</option>'; }).join('') + '<option' + (v === 'TH' ? ' selected' : '') + '>TH</option></select></td>';
             return '<td><input class="form-control in-markah" data-kod="' + esc(s.Kod) + '" inputmode="decimal" maxlength="6" value="' + esc(v === undefined ? '' : v) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="' + esc(s.Nama) + ' ' + esc(p.Nama_Pelajar) + '"></td>'; }).join('') +
-          '<td class="c-jumlah"></td><td class="c-purata"></td><td class="c-gred"></td><td class="c-kedudukan"></td><td><input class="form-control in-ulasan" maxlength="200" value="' + esc(p.ulasan) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="Ulasan ' + esc(p.Nama_Pelajar) + '"></td></tr>';
+          '<td class="c-jumlah"></td><td class="c-purata"></td><td class="c-gred"></td><td class="c-kedudukan"></td><td><input class="form-control in-ulasan" list="senaraiUlasan" maxlength="300" placeholder="Pilih atau taip ulasan" title="Klik untuk memilih ulasan, atau taip sendiri" value="' + esc(p.ulasan) + '"' + (r.boleh_edit ? '' : ' disabled') + ' aria-label="Ulasan ' + esc(p.Nama_Pelajar) + '"></td></tr>';
       }).join('') || kosong(r.subjek.length + 7, 'Tiada pelajar dalam kelas ini.');
       if (!r.subjek.length) notif('Tiada subjek aktif. Admin perlu menambah subjek di Tetapan Peperiksaan.', 'ralat', 7000);
       $('btnSimpanMarkah').disabled = !r.boleh_edit || !r.pelajar.length;
@@ -284,7 +333,8 @@
   function cetakKeputusan(idPelajar, i) {
     const a = st.kep && st.kep.anak.find(function (x) { return x.ID_Pelajar === idPelajar; });
     if (!a || !a.Slip[i]) return;
-    S.cetak(htmlSlip(a.Slip[i], st.kep.sekolah, 'Diterbitkan', new Date().toLocaleDateString('sv-SE')), 'Slip Peperiksaan');
+    const sl = a.Slip[i];
+    denganGambar([sl], function (gambar) { S.cetak(htmlSlip(sl, st.kep.sekolah, 'Diterbitkan', new Date().toLocaleDateString('sv-SE'), gambar), 'Slip Peperiksaan'); });
   }
 
   /* ===================== JADUAL MARKAH KESELURUHAN (DARJAH / KELAS) ===================== */
@@ -317,7 +367,7 @@
   }
   function jadualHtml(r, pelajar, nKelas, nDarjah, denganKelas, cetak) {
     const ths = '<th>Bil</th><th>No. Matrik</th><th class="kol-nama">Nama Pelajar</th>' + (denganKelas ? '<th>Kelas</th>' : '') +
-      r.subjek.map(function (x) { return '<th title="' + esc(x.Nama) + '">' + esc(x.Kod) + '</th>'; }).join('') +
+      r.subjek.map(function (x) { return '<th class="th-subjek" title="' + esc(x.Kod) + '">' + esc(x.Nama) + '</th>'; }).join('') +
       '<th>Jumlah</th><th>%</th><th>Gred</th><th>Kedudukan Kelas</th><th>Kedudukan Darjah</th>';
     const isi = pelajar.map(function (p, i) {
       const nk = typeof nKelas === 'function' ? nKelas(p) : nKelas;
@@ -363,8 +413,8 @@
     const kepala = function (tajuk, stat) {
       return '<div class="jm-kepala"><b>' + esc(r.sekolah) + '</b><br>JADUAL MARKAH ' + esc(r.sesi.Nama_Peperiksaan) + ' ' + esc(r.sesi.Tahun) + ' | ' + tajuk + '</div><div class="jm-stat">' + statHtml(stat) + '</div>';
     };
-    const kaki = '<div class="jm-kaki">Kedudukan: x / bilangan pelajar yang mempunyai markah. ' + r.subjek.map(function (x) { return esc(x.Kod) + ' = ' + esc(x.Nama); }).join('; ') + '. Status sesi: ' + esc(r.sesi.Status_Kunci) + '. Dicetak ' + esc(tarikhPanjang(r.tarikhCetak)) + '. SULIT.</div>';
-    let h = '<style>@page { size: A4 landscape; margin: 8mm; } .jm-a4 { width: 277mm; max-width: 100%; font-family: Arial, sans-serif; font-size: 8pt; } .jm-kepala { text-align: center; font-size: 10pt; margin-bottom: 4px; } .jm-stat { font-size: 7.5pt; margin-bottom: 4px; } .jm-kaki { font-size: 7pt; margin-top: 4px; } .jadual-cetak-markah { width: 100%; border-collapse: collapse; } .jadual-cetak-markah th, .jadual-cetak-markah td { border: 1px solid #555; padding: 2px 3px; font-size: 7.5pt; } .jadual-cetak-markah th { background: #eee; } .jadual-cetak-markah td.c { text-align: center; } .jadual-cetak-markah thead { display: table-header-group; } .jadual-cetak-markah tr { page-break-inside: avoid; } @media print { .jm-a4 { width: auto; } }</style>';
+    const kaki = '<div class="jm-kaki">Kedudukan: x / bilangan pelajar yang mempunyai markah. Status sesi: ' + esc(r.sesi.Status_Kunci) + '. Dicetak ' + esc(tarikhPanjang(r.tarikhCetak)) + '. SULIT.</div>';
+    let h = '<style>@page { size: A4 landscape; margin: 0; } .jm-a4 { width: 277mm; max-width: 100%; font-family: Arial, sans-serif; font-size: 8pt; } .jm-kepala { text-align: center; font-size: 10pt; margin-bottom: 4px; } .jm-stat { font-size: 7.5pt; margin-bottom: 4px; } .jm-kaki { font-size: 7pt; margin-top: 4px; } .jadual-cetak-markah { width: 100%; border-collapse: collapse; } .jadual-cetak-markah th, .jadual-cetak-markah td { border: 1px solid #555; padding: 2px 3px; font-size: 7.5pt; } .jadual-cetak-markah th { background: #eee; } .jadual-cetak-markah td.c { text-align: center; } .jadual-cetak-markah thead { display: table-header-group; } .jadual-cetak-markah tr { page-break-inside: avoid; } @media print { .jm-a4 { width: auto; } }</style>';
     if (r.kelas.length > 1) h += '<div class="halaman-a4 jm-a4">' + kepala('KESELURUHAN DARJAH ' + esc(r.darjah), r.darjahStatistik) + jadualHtml(r, ikut === 'nama' ? susunPelajar(gabungDarjah(r), 'nama') : gabungDarjah(r), petaBilKelas(r), nD, true, true) + kaki + '</div>';
     r.kelas.forEach(function (k) {
       h += '<div class="halaman-a4 jm-a4">' + kepala('KELAS ' + esc(k.Kunci) + ' | Guru kelas: ' + esc(k.Guru_Kelas || '-'), k.statistik) + jadualHtml(r, susunPelajar(k.pelajar, ikut, 'kedudukanKelas'), k.statistik.bilBerkedudukan, nD, false, true) + kaki + '</div>';
