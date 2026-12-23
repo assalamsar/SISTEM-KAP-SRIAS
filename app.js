@@ -372,7 +372,7 @@
         navItem('LaporanYuran', 'Laporan Tunggakan', 'chart', 'halaman'), navItem('Peringatan', 'Peringatan WhatsApp', 'chat', 'halaman'), navItem('BukuTunai', 'Buku Tunai', 'book', 'halaman')]));
       K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [
         navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman'),
-        navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
+        navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman'), navItem('Upkk', 'Keputusan UPKK', 'award', 'halaman')]));
       K.push(kumpulanNav('admin', 'Pentadbiran', 'shield', [
         navItem('Pengguna', 'Pengurusan Pengguna', 'users', 'halaman', true), navItem('Audit', 'Log Audit Sistem', 'shield', 'halaman'),
         navItem('Sandaran', 'Sandaran Data', 'db', 'halaman'), navItem('Tetapan', 'Tetapan Sistem', 'sliders', 'halaman')]));
