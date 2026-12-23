@@ -449,7 +449,7 @@
           <div id="kadPilihPrestasi" class="card">
             <div class="card-header"><h3>Prestasi Pelajar</h3>
               <div class="baris-btn">
-                <select id="prKelas" class="form-control" style="width:auto;" aria-label="Pilih kelas"></select>
+                <select id="prKelas" class="form-control" style="width:auto; min-width:240px;" aria-label="Pilih kelas"></select>
                 <button type="button" class="btn btn-primary" data-aksi="pr-muat">Papar</button>
                 <button type="button" class="btn btn-outline" data-aksi="pr-cetak-semua">Cetak Buku Rekod Kelas (Semua Peperiksaan)</button>
               </div></div>
@@ -563,7 +563,7 @@
         <section id="secMarkah" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Kemasukan Markah Peperiksaan</h3></div>
-            <div class="grid-4" style="margin-bottom:12px;">
+            <div class="grid-4 penapis-exam" style="margin-bottom:12px;">
               <div><label class="lbl" for="mkSesi">Peperiksaan</label><select id="mkSesi" class="form-control"></select></div>
               <div><label class="lbl" for="mkKelas">Kelas</label><select id="mkKelas" class="form-control"></select></div>
               <div style="display:flex; align-items:flex-end;"><button type="button" class="btn btn-primary btn-block" data-aksi="mk-muat">Papar Senarai Pelajar</button></div>
@@ -577,7 +577,7 @@
         <section id="secSlipExam" class="halaman-sek" style="display:none;">
           <div class="card">
             <div class="card-header"><h3>Slip Peperiksaan dan Keputusan Kelas</h3></div>
-            <div class="grid-4" style="margin-bottom:12px;">
+            <div class="grid-4 penapis-exam" style="margin-bottom:12px;">
               <div><label class="lbl" for="slSesi">Peperiksaan</label><select id="slSesi" class="form-control"></select></div>
               <div><label class="lbl" for="slKelas">Kelas</label><select id="slKelas" class="form-control"></select></div>
               <div style="display:flex; align-items:flex-end;"><button type="button" class="btn btn-primary btn-block" data-aksi="sl-muat">Papar Keputusan</button></div>
@@ -597,7 +597,7 @@
           <div class="card">
             <div class="card-header"><h3>Markah Keseluruhan dan Kedudukan</h3></div>
             <div class="kotak-info">Markah semua pelajar satu darjah beserta kedudukan dalam kelas dan dalam darjah. Cetak (A4 melintang) atau muat turun Excel.</div>
-            <div class="grid-4" style="margin-bottom:12px;">
+            <div class="grid-4 penapis-exam" style="margin-bottom:12px;">
               <div><label class="lbl" for="jmSesi">Peperiksaan</label><select id="jmSesi" class="form-control"></select></div>
               <div><label class="lbl" for="jmDarjah">Darjah</label><select id="jmDarjah" class="form-control"></select></div>
               <div><label class="lbl" for="jmKelas">Kelas</label><select id="jmKelas" class="form-control"></select></div>
