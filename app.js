@@ -346,32 +346,31 @@
     return '<div class="nav-kumpulan" data-kumpulan="' + id + '"><button type="button" class="nav-kepala" data-aksi="nav-kumpulan" data-id="' + id + '" aria-expanded="false">' + ikon(ik) +
       '<span class="nav-tajuk">' + esc(tajuk) + '</span><span class="lencana-kump"></span><span class="chevron">' + ikon('chevron') + '</span></button><div class="nav-isi">' + item.join('') + '</div></div>';
   }
-  /* Susunan menu: Menu Utama, Pelajar dan Yuran, Peperiksaan, Modul Operasi, Pentadbiran, Akaun. Kumpulan dibuka apabila ditekan. */
+  /* Susunan menu: Menu Utama, Pelajar, Yuran, Peperiksaan, Pentadbiran, Akaun. Kumpulan dibuka apabila ditekan. */
   function binaMenu(u) {
     let h = '<div class="nav-label">Menu Utama</div>' + navItem('Dashboard', 'Papan Pemuka', 'grid', 'halaman');
     const K = [];
     if (u.Peranan === 'Admin') {
-      K.push(kumpulanNav('yuran', 'Pelajar dan Yuran', 'wallet', [
-        navItem('Pelajar', 'Pengurusan Pelajar', 'users', 'halaman'), navItem('Kelas', 'Senarai Kelas', 'school', 'halaman'), navItem('JenisYuran', 'Senarai Yuran', 'sliders', 'halaman'),
-        navItem('Bil', 'Bil Yuran', 'file', 'halaman'), navItem('Bayaran', 'Pengesahan Bayaran', 'wallet', 'halaman', true),
-        navItem('LaporanYuran', 'Laporan Tunggakan', 'chart', 'halaman'), navItem('Peringatan', 'Peringatan WhatsApp', 'chat', 'halaman')]));
+      K.push(kumpulanNav('pelajar', 'Pelajar', 'users', [
+        navItem('Pelajar', 'Pengurusan Pelajar', 'users', 'halaman'), navItem('Kelas', 'Senarai Kelas', 'school', 'halaman')]));
+      K.push(kumpulanNav('yuran', 'Yuran', 'wallet', [
+        navItem('JenisYuran', 'Senarai Yuran', 'sliders', 'halaman'), navItem('Bil', 'Bil Yuran', 'file', 'halaman'), navItem('Bayaran', 'Pengesahan Bayaran', 'wallet', 'halaman', true),
+        navItem('LaporanYuran', 'Laporan Tunggakan', 'chart', 'halaman'), navItem('Peringatan', 'Peringatan WhatsApp', 'chat', 'halaman'), navItem('BukuTunai', 'Buku Tunai', 'book', 'halaman')]));
       K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [
         navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman'),
-        navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman')]));
-      K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('BukuTunai', 'Buku Tunai', 'wallet', 'halaman'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
+        navItem('TetapanExam', 'Tetapan Peperiksaan', 'sliders', 'halaman'), navItem('TahanKeputusan', 'Tahanan Keputusan', 'lock', 'halaman'), navItem('x4', 'Keputusan UPKK', 'award', 'akan')]));
       K.push(kumpulanNav('admin', 'Pentadbiran', 'shield', [
         navItem('Pengguna', 'Pengurusan Pengguna', 'users', 'halaman', true), navItem('Guru', 'Maklumat Guru', 'user', 'halaman'), navItem('NaikKelas', 'Naik Kelas Akhir Tahun', 'trend', 'halaman'), navItem('Audit', 'Log Audit Sistem', 'shield', 'halaman'),
         navItem('Sandaran', 'Sandaran Data', 'db', 'halaman'), navItem('Tetapan', 'Tetapan Sistem', 'sliders', 'halaman')]));
     } else if (u.Peranan === 'Guru') {
-      K.push(kumpulanNav('yuran', 'Pelajar', 'users', [navItem('Pelajar', 'Daftar dan Urus Pelajar', 'users', 'halaman')]));
-      K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman')]));
+      K.push(kumpulanNav('pelajar', 'Pelajar', 'users', [navItem('Pelajar', 'Daftar dan Urus Pelajar', 'users', 'halaman')]));
+      K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [navItem('Markah', 'Kemasukan Markah', 'edit', 'halaman'), navItem('SlipExam', 'Slip dan Keputusan', 'file', 'halaman'), navItem('JadualMarkah', 'Markah Keseluruhan', 'chart', 'halaman'), navItem('Prestasi', 'Prestasi Pelajar', 'trend', 'halaman'), navItem('x6', 'Analisis Kelas', 'chart', 'akan')]));
       const bendahari = !!(u.Akses_Modul && u.Akses_Modul.kewangan === true);
-      K.push(kumpulanNav('kewangan', 'Kewangan', 'wallet', bendahari ? [
+      K.push(kumpulanNav('yuran', 'Yuran', 'wallet', bendahari ? [
         navItem('Kutipan', 'Kutipan Yuran', 'wallet', 'halaman'), navItem('Bayaran', 'Pengesahan Bayaran', 'file', 'halaman', true), navItem('BukuTunai', 'Buku Tunai', 'book', 'halaman')]
         : [navItem('Kutipan', 'Kutipan Tunai Kelas', 'wallet', 'halaman')]));
-      K.push(kumpulanNav('ops', 'Modul Operasi', 'chart', [navItem('x6', 'Analisis Kelas', 'chart', 'akan')]));
     } else {
-      K.push(kumpulanNav('yuran', 'Pelajar dan Yuran', 'wallet', [navItem('YuranSaya', 'Yuran dan Resit', 'file', 'halaman')]));
+      K.push(kumpulanNav('yuran', 'Yuran', 'wallet', [navItem('YuranSaya', 'Yuran dan Resit', 'file', 'halaman')]));
       K.push(kumpulanNav('exam', 'Peperiksaan', 'book', [navItem('KeputusanSaya', 'Keputusan Anak', 'award', 'halaman'), navItem('Prestasi', 'Prestasi Anak', 'trend', 'halaman')]));
     }
     K.push(kumpulanNav('akaun', 'Akaun', 'user', [navItem('Profil', 'Profil dan Privasi', 'key', 'halaman')]));
@@ -931,7 +930,7 @@
   const besar = function (v) { return v.toUpperCase(); };
   ['profNama', 'dfNama', 'dfNamaPelajar', 'dfDarjah', 'usrNama', 'usrKelas', 'tpDpoNama', 'tpAlamat'].forEach(function (i) { huruf(i, besar); });
   ['dfTel', 'usrTel', 'profTel'].forEach(function (i) { huruf(i, digit); });
-  ['dfID', 'usrID'].forEach(function (i) { huruf(i, function (v) { return v.toUpperCase().replace(/[^A-Z0-9._-]/g, ''); }); });
+  ['dfID', 'usrID'].forEach(function (i) { huruf(i, function (v) { return v.replace(/[^A-Za-z0-9._-]/g, ''); }); });
   ['profEmel', 'dfEmel', 'usrEmel', 'tpDpoEmel', 'tpRepo', 'tpUrlPaparan'].forEach(function (i) { huruf(i, function (v) { return v.toLowerCase(); }); });
   $('dfKL').addEventListener('input', function () { kekuatan($('dfKekuatan'), this.value); });
   $('passBaharu').addEventListener('input', function () { kekuatan($('kekuatanBaharu'), this.value); });
