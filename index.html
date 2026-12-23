@@ -451,9 +451,9 @@
               <div class="baris-btn">
                 <select id="prKelas" class="form-control" style="width:auto;" aria-label="Pilih kelas"></select>
                 <button type="button" class="btn btn-primary" data-aksi="pr-muat">Papar</button>
-                <button type="button" class="btn btn-outline" data-aksi="pr-cetak-semua">Cetak Buku Rekod Kelas</button>
+                <button type="button" class="btn btn-outline" data-aksi="pr-cetak-semua">Cetak Buku Rekod Kelas (Semua Peperiksaan)</button>
               </div></div>
-            <div class="kotak-info">Pilih kelas, kemudian tekan <b>Lihat</b> untuk graf prestasi atau <b>Buku Rekod</b> untuk mencetak Buku Rekod Prestasi Murid (A4).</div>
+            <div class="kotak-info">Halaman ini untuk perkembangan murid merentasi <b>semua peperiksaan</b>. Tekan <b>Lihat</b> untuk graf prestasi, atau <b>Buku Rekod</b> untuk mencetak Buku Rekod lengkap yang mengandungi semua peperiksaan. Untuk slip bagi <b>satu peperiksaan</b> sahaja, gunakan <b>Slip dan Keputusan</b>.</div>
           </div>
           <div id="kandunganPrestasi"></div>
         </section>
@@ -582,6 +582,7 @@
               <div><label class="lbl" for="slKelas">Kelas</label><select id="slKelas" class="form-control"></select></div>
               <div style="display:flex; align-items:flex-end;"><button type="button" class="btn btn-primary btn-block" data-aksi="sl-muat">Papar Keputusan</button></div>
             </div>
+            <p class="bantuan" style="margin:0 0 10px;">Slip bagi peperiksaan yang dipilih. Darjah 1 hingga 4: muka hadapan, maklumat murid, markah dan penutup. Darjah 5: slip hijau. Untuk rekod semua peperiksaan, gunakan <b>Prestasi Pelajar</b>.</p>
             <div id="slInfo" class="kotak-info" style="display:none;"></div>
             <div class="baris-btn" style="margin-bottom:12px;">
               <button type="button" class="btn btn-aksen btn-sm" data-aksi="sl-cetak-pilih">Cetak Slip Dipilih</button>
