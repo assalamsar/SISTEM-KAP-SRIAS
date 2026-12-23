@@ -78,7 +78,7 @@
             '<button type="button" class="btn btn-primary btn-sm" data-aksi="guru-tetap-kelas" data-kunci="' + esc(k.Kunci) + '">Tetapkan</button>' +
             (k.Guru.length ? '<button type="button" class="btn btn-outline btn-sm" data-aksi="guru-kosong-kelas" data-kunci="' + esc(k.Kunci) + '">Kosongkan</button>' : '') + '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
-    }).join('') || '<div class="kosong-blok">Belum ada kelas. Tambah kelas melalui Pelajar dan Yuran, kemudian Senarai Kelas.</div>';
+    }).join('') || '<div class="kosong-blok">Belum ada kelas. Tambah kelas melalui menu Pelajar, kemudian Senarai Kelas.</div>';
   }
 
   function muat() {
