@@ -38,6 +38,18 @@
   }
 
   /* ===== API: GitHub Pages (fetch) atau Apps Script (google.script.run) ===== */
+  /* Senarai yang kerap dipakai (sesi peperiksaan, kelas) disimpan sementara dalam memori pelayar.
+     Paparan diisi serta-merta daripada simpanan, kemudian dikemas kini dengan data terkini daripada pelayan. */
+  const SIMPANAN = {}, SEDANG = {};
+  function senaraiPantas(tindakan) {
+    const kunci = STATE.token + '|' + tindakan;
+    if (!SEDANG[kunci]) {
+      SEDANG[kunci] = api(tindakan, {}, true).then(function (r) { delete SEDANG[kunci]; if (r && r.ok) SIMPANAN[kunci] = r; return r; });
+    }
+    return { segera: SIMPANAN[kunci] || null, segar: SEDANG[kunci] };
+  }
+  function lupakanSenarai(tindakan) { Object.keys(SIMPANAN).forEach(function (k) { if (!tindakan || k.slice(-tindakan.length - 1) === '|' + tindakan) delete SIMPANAN[k]; }); }
+  window.SRIAS.senaraiPantas = senaraiPantas; window.SRIAS.lupakanSenarai = lupakanSenarai;
   function api(tindakan, data, tanpaLoader) {
     if (!tanpaLoader) setLoading(true);
     const req = { tindakan: tindakan, token: STATE.token, data: data || {} };
@@ -298,6 +310,7 @@
     api('logout', {}).then(function () { paksaLogout(); });
   }
   function paksaLogout(mesej) {
+    lupakanSenarai();
     STATE.token = ''; STATE.pengguna = null;
     sessionStorage.removeItem('SRIAS_TOKEN'); sessionStorage.removeItem('SRIAS_USER');
     clearTimeout(STATE.tamatMasa); hentiDenyut();
@@ -551,6 +564,8 @@
     }).join('') + '</div>';
   }
   function muatDashboard() {
+    /* Pramuat senarai peperiksaan dan kelas supaya halaman Peperiksaan dibuka tanpa menunggu. */
+    if (STATE.pengguna && (STATE.pengguna.Peranan === 'Admin' || STATE.pengguna.Peranan === 'Guru')) setTimeout(function () { senaraiPantas('senaraiSesi'); senaraiPantas('senaraiKelas'); }, 800);
     api('dashboard').then(function (res) {
       if (!res.ok) { notif(res.mesej, 'ralat'); return; }
       const b = $('kandunganDashboard'), s = res.statistik, u = STATE.pengguna, g = res.grafik || {};
