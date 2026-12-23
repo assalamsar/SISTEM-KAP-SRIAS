@@ -556,8 +556,31 @@
           </div>
         </section>
 
+        <section id="secUpkk" class="halaman-sek" style="display:none;">
+          <div class="card">
+            <div class="card-header"><h3>Keputusan UPKK <span id="upkkStatus"></span></h3>
+              <div class="baris-btn">
+                <select id="upkkTahun" class="form-control" style="width:auto; min-width:120px;" aria-label="Tahun UPKK"></select>
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="upkk-tetapan">Tetapan Skala dan Syarat</button>
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="upkk-daftar">Daftar Calon</button>
+                <button type="button" class="btn btn-outline btn-sm" data-aksi="upkk-cetak">Cetak</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnUpkkTerbit" data-aksi="upkk-terbit">Terbitkan</button>
+              </div></div>
+            <div class="kotak-info" id="upkkInfo">Langkah: (1) Semak <b>Tetapan Skala dan Syarat</b>. (2) Tekan <b>Daftar Calon</b> untuk mendaftar semua pelajar Darjah UPKK tahun ini. (3) Isi No. Angka Giliran, No. Pusat dan keputusan setiap subjek, kemudian <b>Simpan</b>. (4) <b>Terbitkan</b> supaya ibu bapa dapat melihat keputusan.</div>
+            <div id="upkkAnalisis"></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><h3>Calon dan Keputusan <span id="upkkBil" class="teks-kecil"></span></h3>
+              <div class="baris-btn"><input type="search" id="upkkCari" class="form-control" style="width:200px; padding:8px 12px;" placeholder="Cari nama / angka giliran">
+                <button type="button" class="btn btn-primary btn-sm" id="btnUpkkSimpan" data-aksi="upkk-simpan">Simpan Semua</button></div></div>
+            <p class="bantuan" style="margin:0 0 10px;">Bagi setiap subjek, taip <b>markah</b> (0 hingga 100, ditukar kepada gred mengikut skala), atau <b>gred</b> terus (contoh A), atau <b>TH</b> jika tidak hadir. Bilangan A dan keputusan keseluruhan dikira selepas disimpan.</p>
+            <div class="table-responsive"><table class="jadual-upkk"><thead id="upkkHead"></thead><tbody id="upkkBody"></tbody></table></div>
+          </div>
+        </section>
+
         <section id="secKeputusanSaya" class="halaman-sek" style="display:none;">
           <div id="kandunganKeputusanSaya"></div>
+          <div id="kandunganUpkkSaya"></div>
         </section>
 
         <section id="secMarkah" class="halaman-sek" style="display:none;">
@@ -992,6 +1015,32 @@
     </div>
   </div>
 
+  <div id="modalUpkk" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box lebar">
+      <div class="card-header"><h3>Tetapan Skala Gred dan Syarat UPKK</h3>
+        <button type="button" class="btn btn-outline btn-sm" data-aksi="tutup-modal" data-modal="modalUpkk">Tutup</button></div>
+      <h4>1. Skala Gred UPKK</h4>
+      <p class="bantuan">Markah sekurang-kurangnya nilai minimum mendapat gred itu. Tandakan gred yang dikira <b>lulus</b>. Mesti ada satu gred dengan minimum 0.</p>
+      <div class="table-responsive"><table><thead><tr><th>Gred</th><th>Markah Minimum</th><th>Keterangan</th><th>Lulus</th><th></th></tr></thead><tbody id="upkkSkalaBody"></tbody></table></div>
+      <div class="baris-btn" style="margin:8px 0 4px;"><button type="button" class="btn btn-outline btn-sm" data-aksi="upkk-skala-tambah">Tambah Gred</button></div>
+      <h4>2. Syarat Lulus</h4>
+      <div class="grid-2">
+        <div class="form-group"><label for="upkkMinLulus">Bilangan subjek yang mesti lulus</label><input type="number" id="upkkMinLulus" class="form-control" min="0" max="50">
+          <div class="bantuan">0 = mesti lulus <b>semua</b> subjek.</div></div>
+        <div class="form-group"><label for="upkkGredA">Gred yang dikira sebagai "A"</label><select id="upkkGredA" class="form-control"></select>
+          <div class="bantuan">Digunakan untuk mengira Bilangan A.</div></div>
+        <div class="form-group"><label for="upkkGagal">Label jika tidak memenuhi syarat lulus</label><input id="upkkGagal" class="form-control" maxlength="30" placeholder="Tidak Lulus"></div>
+        <div class="form-group"><label for="upkkDarjah">Darjah calon UPKK</label><input type="number" id="upkkDarjah" class="form-control" min="1" max="9"></div>
+      </div>
+      <div class="form-group"><label>Subjek wajib lulus (pilihan)</label><div id="upkkWajib" class="senarai-semak"></div></div>
+      <h4>3. Kategori Keputusan Keseluruhan</h4>
+      <p class="bantuan">Disemak dari atas ke bawah; kategori pertama yang dipenuhi digunakan. Contoh: <i>Cemerlang</i> (minimum A = 9, mesti lulus), kemudian <i>Lulus</i> (minimum A = 0, mesti lulus).</p>
+      <div class="table-responsive"><table><thead><tr><th>Nama Keputusan</th><th>Bilangan A Minimum</th><th>Mesti Lulus Syarat</th><th></th></tr></thead><tbody id="upkkKategoriBody"></tbody></table></div>
+      <div class="baris-btn" style="margin:8px 0 14px;"><button type="button" class="btn btn-outline btn-sm" data-aksi="upkk-kategori-tambah">Tambah Kategori</button></div>
+      <div class="kotak-nota">Selepas disimpan, keputusan tahun yang <b>belum diterbitkan</b> dikira semula mengikut tetapan baharu. Keputusan yang telah diterbitkan tidak berubah.</div>
+      <div class="baris-btn" style="justify-content:flex-end; margin-top:12px;"><button type="button" class="btn btn-primary" data-aksi="upkk-simpan-tetapan">Simpan Tetapan</button></div>
+    </div>
+  </div>
   <div id="modalSesi" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-box">
       <div class="card-header"><h3 id="tajukModalSesi">Tambah Sesi Peperiksaan</h3>
@@ -1059,5 +1108,6 @@
   <script src="guru.js"></script>
   <script src="naikkelas.js"></script>
   <script src="kewangan.js"></script>
+  <script src="upkk.js"></script>
 </body>
 </html>
