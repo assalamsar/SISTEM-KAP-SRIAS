@@ -49,15 +49,21 @@
     $('kadPilihPrestasi').style.display = st.ibuBapa ? 'none' : 'block';
     $('kandunganPrestasi').innerHTML = '';
     if (st.ibuBapa) return muatAnak();
-    api('senaraiKelas', {}, true).then(function (r) {
-      if (!r.ok) return notif(r.mesej, 'ralat');
+    const sel = $('prKelas'), p = S.senaraiPantas('senaraiKelas');
+    let dimuat = false;
+    const isi = function (r, akhir) {
+      if (!r.ok) { if (akhir) { notif(r.mesej, 'ralat'); if (sel.disabled) sel.innerHTML = '<option value="">Gagal dimuatkan</option>'; } return; }
       st.kelas = r.data;
-      const v = $('prKelas').value;
-      $('prKelas').innerHTML = r.data.map(function (k) { return '<option value="' + esc(k.Kunci) + '">Tahun ' + esc(k.Kunci) + ' (' + esc(k.Bil) + ' pelajar)</option>'; }).join('');
-      if (v) $('prKelas').value = v;
-      if (!r.data.length) $('kandunganPrestasi').innerHTML = '<div class="kosong-blok">Tiada kelas. Admin perlu menetapkan Kelas Seliaan anda.</div>';
-      else muatKelas();
-    });
+      const v = sel.value;
+      sel.disabled = false;
+      sel.innerHTML = r.data.map(function (k) { return '<option value="' + esc(k.Kunci) + '">Tahun ' + esc(k.Kunci) + ' (' + esc(k.Bil) + ' pelajar)</option>'; }).join('');
+      if (v && r.data.some(function (k) { return k.Kunci === v; })) sel.value = v;
+      if (!r.data.length) { if (akhir) $('kandunganPrestasi').innerHTML = '<div class="kosong-blok">Tiada kelas. Admin perlu menetapkan Kelas Seliaan anda.</div>'; }
+      else if (!dimuat) { dimuat = true; muatKelas(); }
+    };
+    if (p.segera) isi(p.segera, false);
+    else if (!sel.options.length || sel.disabled) { sel.innerHTML = '<option value="">Memuatkan...</option>'; sel.disabled = true; }
+    p.segar.then(function (r) { isi(r, true); });
   }
   function muatKelas() {
     const k = st.kelas.find(function (x) { return x.Kunci === $('prKelas').value; });
@@ -213,7 +219,7 @@
   }
 
   S.muatGambarCetak = muatGambar;
-  S.bukuRekod = { halamanRekod: halamanRekod, halamanKulit: halamanKulit };
+  S.bukuRekod = { halamanRekod: halamanRekod, halamanKulit: halamanKulit, halamanMaklumat: halamanMaklumat, halamanBelakang: halamanBelakang };
   S.halaman.Prestasi = muatHalaman;
   Object.assign(S.aksi, {
     'pr-muat': muatKelas, 'pr-lihat': function (el) { lihat(el.getAttribute('data-id')); },
