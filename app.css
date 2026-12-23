@@ -814,3 +814,10 @@ tr.dipilih td { background: #f6f0fb; }
 th.th-subjek { white-space: normal; min-width: 78px; max-width: 120px; line-height: 1.25; font-size: .78rem; text-transform: none; letter-spacing: 0; vertical-align: bottom; }
 .jadual-cetak-markah th.th-subjek { min-width: 0; font-size: 6.5pt; }
 input.in-ulasan { min-width: 240px; }
+
+/* v3.10.2: penapis peperiksaan lebih lebar supaya nama peperiksaan dan kelas tidak terpotong */
+.grid-4.penapis-exam { grid-template-columns: minmax(260px, 1.5fr) minmax(270px, 1.4fr) minmax(150px, 1fr) minmax(150px, 1fr); align-items: end; }
+.penapis-exam select.form-control { text-overflow: ellipsis; }
+.penapis-exam select.form-control:disabled { color: var(--teks-sekunder); font-style: italic; }
+@media (max-width: 1100px) { .grid-4.penapis-exam { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .grid-4.penapis-exam { grid-template-columns: 1fr; } }
