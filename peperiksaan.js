@@ -19,6 +19,7 @@
   const tarikhPanjang = function (s) { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? parseInt(m[3], 10) + ' ' + BULAN[parseInt(m[2], 10)] + ' ' + m[1] : String(s || '-'); };
   function logoSumber() { const i = document.querySelector('.sidebar-logo img'); return (i && i.src) || 'logo.png'; }
   function pilihan(el, senarai, nilaiLama) {
+    el.disabled = false;
     el.innerHTML = senarai.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join('');
     if (nilaiLama && senarai.some(function (o) { return o[0] === nilaiLama; })) el.value = nilaiLama;
   }
@@ -87,40 +88,66 @@
     dl.innerHTML = ULASAN_PILIHAN.map(function (u) { return '<option value="' + esc(u) + '"></option>'; }).join('');
     document.body.appendChild(dl);
   }
-  /* Darjah 5: slip hijau. Darjah 1-4: Buku Rekod ungu (kulit hadapan + halaman Rekod Prestasi). */
-  function htmlSlip(s, sekolah, status, tarikhCetak, gambar) {
+  /* Darjah 5: slip hijau. Darjah 1-4: slip lengkap ungu: kulit hadapan, maklumat murid, rekod prestasi (markah), kulit belakang. */
+  function htmlSlip(s, sekolah, status, tarikhCetak, gambar, murid) {
     if (String(s.Darjah) === '5' || !S.bukuRekod) return htmlSlip5(s, sekolah, status);
-    const m = { Nama_Pelajar: s.Nama_Pelajar, No_MyKid: s.No_MyKid || '', Darjah: s.Darjah, Kelas: s.Kelas, Guru_Kelas: s.Guru_Kelas };
+    const asas = { Nama_Pelajar: s.Nama_Pelajar, No_MyKid: s.No_MyKid || '', Darjah: s.Darjah, Kelas: s.Kelas, Guru_Kelas: s.Guru_Kelas };
+    /* Kelas & guru ikut sesi peperiksaan ini (bukan kelas semasa). */
+    const m = Object.assign({}, murid || {}, asas);
     const rek = Object.assign({}, s, { Status_Sesi: status });
-    return (gambar ? S.bukuRekod.halamanKulit(m, [rek], gambar) : '') + S.bukuRekod.halamanRekod(m, rek);
+    const B = S.bukuRekod;
+    return (gambar ? B.halamanKulit(m, [rek], gambar) : '') + B.halamanMaklumat(m) + B.halamanRekod(m, rek) + (gambar ? B.halamanBelakang(gambar) : '');
   }
+  /* Muatkan gambar kulit dan maklumat murid (bagi slip Darjah 1-4) sebelum mencetak. */
   function denganGambar(senarai, fn) {
-    const perlu = senarai.some(function (s) { return String(s.Darjah) !== '5'; });
+    const ids = senarai.filter(function (s) { return String(s.Darjah) !== '5'; }).map(function (s) { return s.ID_Pelajar; }).filter(Boolean);
+    const perlu = ids.length > 0;
     const g = perlu && S.muatGambarCetak ? S.muatGambarCetak().catch(function () { return null; }) : Promise.resolve(null);
-    g.then(function (gambar) {
-      if (perlu && !gambar) notif('Gambar kulit Buku Rekod tidak dijumpai. Pastikan fail gambar-cetak.js dimuat naik ke GitHub.', 'ralat', 8000);
-      fn(gambar);
+    const kump = [];
+    for (let i = 0; i < ids.length; i += 40) kump.push(ids.slice(i, i + 40));
+    const m = Promise.all(kump.map(function (k) { return api('dataRekodMurid', { ids: k }).catch(function () { return { ok: false }; }); })).then(function (h) {
+      const peta = {};
+      h.forEach(function (r) { if (r && r.ok) r.data.forEach(function (d) { peta[d.murid.ID_Pelajar] = d.murid; }); });
+      return peta;
+    });
+    Promise.all([g, m]).then(function (h) {
+      if (perlu && !h[0]) notif('Gambar kulit slip tidak dijumpai. Pastikan fail gambar-cetak.js dimuat naik ke GitHub.', 'ralat', 8000);
+      fn(h[0], h[1]);
     });
   }
   function cetakSlip(sesi, ids) {
     api('dataSlip', { sesi: sesi, ids: ids }).then(function (r) {
       if (!r.ok) return notif(r.mesej, 'ralat', 8000);
       if (r.tiadaMarkah.length) notif('Tiada markah bagi: ' + r.tiadaMarkah.slice(0, 4).join(', ') + (r.tiadaMarkah.length > 4 ? ' ...' : '') + '. Slip dilangkau.', 'ralat', 7000);
-      denganGambar(r.slip, function (gambar) { S.cetak(r.slip.map(function (s) { return htmlSlip(s, r.sekolah, r.status, r.tarikhCetak, gambar); }).join(''), 'Slip Peperiksaan (' + r.slip.length + ')'); });
+      denganGambar(r.slip, function (gambar, murid) { S.cetak(r.slip.map(function (s) { return htmlSlip(s, r.sekolah, r.status, r.tarikhCetak, gambar, murid[s.ID_Pelajar]); }).join(''), 'Slip Peperiksaan (' + r.slip.length + ')'); });
     });
   }
 
   /* ===================== PILIHAN SESI DAN KELAS ===================== */
+  /* Senarai peperiksaan dan kelas: diisi serta-merta daripada simpanan (jika ada), kemudian dikemas kini
+     daripada pelayan. Semasa menunggu kali pertama, ruangan memaparkan "Memuatkan..." supaya tidak kelihatan kosong. */
+  function memuatkan(el) { if (!el.options.length || el.disabled) { el.innerHTML = '<option value="">Memuatkan...</option>'; el.disabled = true; } }
   function muatPilihan(selSesi, selKelas, sesudah) {
-    Promise.all([api('senaraiSesi', {}, true), api('senaraiKelas', {}, true)]).then(function (h) {
-      if (!h[0].ok || !h[1].ok) return notif((h[0].mesej || h[1].mesej), 'ralat');
-      st.sesi = h[0].data; st.kelas = h[1].data;
+    const a = S.senaraiPantas('senaraiSesi'), b = S.senaraiPantas('senaraiKelas');
+    let dipanggil = false;
+    const isi = function (rs, rk, akhir) {
+      if (!rs.ok || !rk.ok) {
+        if (akhir) { notif((rs.mesej || rk.mesej), 'ralat'); [$(selSesi), $(selKelas)].forEach(function (el) { if (el.disabled) { el.innerHTML = '<option value="">Gagal dimuatkan</option>'; } }); }
+        return;
+      }
+      st.sesi = rs.data; st.kelas = rk.data;
       pilihan($(selSesi), st.sesi.map(function (s) { return [s.ID_Sesi_Exam, s.Nama_Peperiksaan + ' ' + s.Tahun + ' (' + s.Status_Kunci + ')']; }), $(selSesi).value);
       pilihan($(selKelas), st.kelas.map(function (k) { return [k.Kunci, 'Tahun ' + k.Kunci + ' (' + k.Bil + ' pelajar)']; }), $(selKelas).value);
-      if (!st.sesi.length) notif('Belum ada sesi peperiksaan. Admin perlu menambahnya di Tetapan Peperiksaan.', 'ralat', 6000);
-      else if (!st.kelas.length) notif('Tiada kelas untuk anda. Admin perlu menetapkan Kelas Seliaan anda.', 'ralat', 6000);
-      if (sesudah) sesudah();
-    });
+      [selSesi, selKelas].forEach(function (id) { const el = $(id); el.title = el.selectedIndex >= 0 ? el.options[el.selectedIndex].text : ''; });
+      if (akhir) {
+        if (!st.sesi.length) notif('Belum ada sesi peperiksaan. Admin perlu menambahnya di Tetapan Peperiksaan.', 'ralat', 6000);
+        else if (!st.kelas.length) notif('Tiada kelas untuk anda. Admin perlu menetapkan Kelas Seliaan anda.', 'ralat', 6000);
+      }
+      if (sesudah && !dipanggil) { dipanggil = true; sesudah(); }
+    };
+    if (a.segera && b.segera) isi(a.segera, b.segera, false);
+    else { memuatkan($(selSesi)); memuatkan($(selKelas)); }
+    Promise.all([a.segar, b.segar]).then(function (h) { isi(h[0], h[1], true); });
   }
   function kelasDipilih(sel) { return st.kelas.find(function (k) { return k.Kunci === $(sel).value; }); }
 
@@ -230,6 +257,7 @@
   }
   function muatTetapanExam() {
     tabExam('sesi');
+    S.lupakanSenarai('senaraiSesi');
     api('senaraiSesi').then(function (r) { if (r.ok) { st.sesi = r.data; paparSesi(); } });
     api('senaraiSubjek', {}, true).then(function (r) { if (r.ok) { st.subjek = r.data; paparSubjek(); } });
     api('ambilSkala', {}, true).then(function (r) { if (r.ok) { st.skalaEdit = r.data.map(function (g) { return Object.assign({}, g); }); paparSkala(); } });
@@ -334,7 +362,7 @@
     const a = st.kep && st.kep.anak.find(function (x) { return x.ID_Pelajar === idPelajar; });
     if (!a || !a.Slip[i]) return;
     const sl = a.Slip[i];
-    denganGambar([sl], function (gambar) { S.cetak(htmlSlip(sl, st.kep.sekolah, 'Diterbitkan', new Date().toLocaleDateString('sv-SE'), gambar), 'Slip Peperiksaan'); });
+    denganGambar([sl], function (gambar, murid) { S.cetak(htmlSlip(sl, st.kep.sekolah, 'Diterbitkan', new Date().toLocaleDateString('sv-SE'), gambar, murid[sl.ID_Pelajar]), 'Slip Peperiksaan'); });
   }
 
   /* ===================== JADUAL MARKAH KESELURUHAN (DARJAH / KELAS) ===================== */
