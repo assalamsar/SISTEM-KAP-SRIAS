@@ -821,3 +821,19 @@ input.in-ulasan { min-width: 240px; }
 .penapis-exam select.form-control:disabled { color: var(--teks-sekunder); font-style: italic; }
 @media (max-width: 1100px) { .grid-4.penapis-exam { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 560px) { .grid-4.penapis-exam { grid-template-columns: 1fr; } }
+
+/* v3.11.0: Keputusan UPKK */
+.jadual-upkk input.in-upkk { width: 62px; min-width: 62px; padding: 6px 6px; text-align: center; text-transform: uppercase; }
+.jadual-upkk input.in-upkk-id { width: 120px; min-width: 110px; padding: 6px 8px; text-transform: uppercase; }
+.jadual-upkk select.up-status { min-width: 118px; padding: 6px 8px; }
+.jadual-upkk td, .jadual-upkk th { vertical-align: middle; }
+.upkk-cetak { font-family: Arial, sans-serif; color: #111; }
+.upkk-cetak .up-kepala { text-align: center; margin-bottom: 10px; }
+.upkk-cetak .up-kepala h2 { font-size: 13pt; margin: 0 0 4px; color: #111; }
+.upkk-cetak .up-kepala p { margin: 0 0 3px; font-size: 9.5pt; }
+.upkk-cetak .up-sub { font-size: 11pt; margin: 14px 0 6px; color: #111; }
+.upkk-cetak table.up-jadual { width: 100%; border-collapse: collapse; font-size: 8pt; margin-bottom: 6px; }
+.upkk-cetak table.up-jadual th, .upkk-cetak table.up-jadual td { border: 1px solid #555; padding: 3px 4px; text-align: center; }
+.upkk-cetak table.up-jadual th { background: #eee; }
+.upkk-cetak table.up-jadual td.kiri { text-align: left; }
+.upkk-cetak table.up-jadual tr { page-break-inside: avoid; }
